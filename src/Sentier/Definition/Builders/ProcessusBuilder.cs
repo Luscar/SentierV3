@@ -54,6 +54,15 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
     public IProcessusBuilder AttenteTemps(string id, Variable<DateTime> date, Action<IAttenteTempsBuilder>? attente = null)
         => AttenteTemps(new NoeudAttenteTemps(id) { Date = date }, attente);
 
+    public IProcessusBuilder AttenteTemps<TRequete>(string id, Action<IParametresBuilder>? parametres = null, Action<IAttenteTempsBuilder>? attente = null)
+        where TRequete : IRequete<DateTime>
+    {
+        var appel = new AppelHandler(typeof(TRequete)) { InvocateurRequete = AppelHandler.CreerInvocateur(typeof(DateTime)) };
+        parametres?.Invoke(new ParametresBuilder(appel));
+        VerifierParametres(appel, id);
+        return AttenteTemps(new NoeudAttenteTemps(id) { Requete = appel }, attente);
+    }
+
     private ProcessusBuilder AttenteTemps(NoeudAttenteTemps noeud, Action<IAttenteTempsBuilder>? attente)
     {
         attente?.Invoke(new AttenteTempsBuilder(noeud, _erreurs));

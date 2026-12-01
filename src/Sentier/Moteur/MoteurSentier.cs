@@ -316,9 +316,7 @@ public sealed class MoteurSentier : IMoteurSentier
                     return;
 
                 case NoeudAttenteTemps temps:
-                    if (temps.Duree is null && !instance.Variables.Contient(temps.Date!))
-                        throw new SentierException($"Nœud « {noeud.Id} » : la variable « {temps.Date} » de l'échéance n'a pas été écrite.");
-                    instance.DateEcheance = temps.Duree is { } duree ? _depot.Maintenant + duree : instance.Variables.Lire(temps.Date!);
+                    instance.DateEcheance = await EcheanceAsync(appel, instance, temps);
                     await AttendreAsync(appel, instance, TypeAttente.Temps);
                     return;
 
@@ -436,20 +434,31 @@ public sealed class MoteurSentier : IMoteurSentier
     }
 
     private Task<object?> DeciderAsync(Appel appel, Instance instance, NoeudDecision decision)
+        => decision.Requete is { } requete
+            ? InterrogerAsync(appel, instance, decision.Id, requete)
+            : Task.FromResult(decision.LectureVariable!(instance.Variables));
+
+    private async Task<DateTime> EcheanceAsync(Appel appel, Instance instance, NoeudAttenteTemps temps)
     {
-        if (decision.Requete is not { } requete) return Task.FromResult(decision.LectureVariable!(instance.Variables));
-        return requete.InvocateurRequete!(_resolveur.Resoudre(requete.Type), new ContexteRequete
+        if (temps.Duree is { } duree) return _depot.Maintenant + duree;
+        if (temps.Requete is { } requete) return (DateTime)(await InterrogerAsync(appel, instance, temps.Id, requete))!;
+        if (!instance.Variables.Contient(temps.Date!))
+            throw new SentierException($"Nœud « {temps.Id} » : la variable « {temps.Date} » de l'échéance n'a pas été écrite.");
+        return instance.Variables.Lire(temps.Date!);
+    }
+
+    private Task<object?> InterrogerAsync(Appel appel, Instance instance, string noeud, AppelHandler requete)
+        => requete.InvocateurRequete!(_resolveur.Resoudre(requete.Type), new ContexteRequete
         {
             IdInstance = instance.Id,
             IdAffaire = instance.IdAffaire,
             CleCorrelation = instance.CleCorrelation,
             CleDefinition = instance.CleDefinition,
-            Noeud = decision.Id,
+            Noeud = noeud,
             Acteur = appel.Acteur,
             Variables = instance.Variables,
             Parametres = requete.Resoudre(instance.Variables),
         }, appel.Ct);
-    }
 
     private Task HistoriserAsync(Appel appel, Instance instance, string noeud, string evenement, string? transition)
         => _options.HistoriqueActif

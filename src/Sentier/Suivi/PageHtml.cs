@@ -97,7 +97,8 @@ internal static class PageHtml
             n.Apres is null ? null : $"après : {n.Apres.Type.Name}",
         }.OfType<string>())),
         NoeudAttenteSignal n => ("Attente de signal", n.Groupe is null ? null : "Abonnée à un groupe de corrélation"),
-        NoeudAttenteTemps n => ("Attente de temps", n.Duree is { } duree ? DiagrammeMermaid.Duree(duree) : $"Date de la variable {n.Date}"),
+        NoeudAttenteTemps n => ("Attente de temps", n.Duree is { } duree ? DiagrammeMermaid.Duree(duree)
+            : n.Requete is { } requete ? $"Date de la requête {requete.Type.Name}" : $"Date de la variable {n.Date}"),
         NoeudSousProcessus n => ("Sous-processus", $"Définition {n.CleDefinition}"),
         NoeudFin n => ("Fin", $"Nom de fin : {n.NomFin}"),
         _ => (noeud.GetType().Name, null),

@@ -257,9 +257,17 @@ public sealed class Paiement : IDefinitionProcessus
 | `Decision(id, variable, d => ...)` | Choisit une branche selon la valeur d'une variable. | Non |
 | `Interactif(id, codeTache, codeRole, t => ...)` | Crée une tâche pour le rôle dans le bassin et attend sa complétion. | Oui |
 | `AttenteSignal(id, signal, s => ...)` | Attend un signal nommé. | Oui |
-| `AttenteTemps(id, duree, t => ...)` ou `AttenteTemps(id, variableDate, t => ...)` | Attend une durée, ou la date portée par une variable. | Oui |
+| `AttenteTemps(id, duree, t => ...)`, `AttenteTemps(id, variableDate, t => ...)` ou `AttenteTemps<TRequete>(id, parametres?, t => ...)` | Attend une durée, la date portée par une variable, ou la date retournée par une requête `IRequete<DateTime>`. | Oui |
 | `SousProcessus(id, cleDefinition, s => ...)` | Démarre une instance enfant d'une autre définition. | Seulement si l'enfant s'arrête |
 | `Fin(id, nomFin?)` | Termine l'instance. Sans nom, la fin porte l'identifiant du nœud. | — |
+
+**Attente de temps sur une requête.** La requête implémente `IRequete<DateTime>` ; elle est exécutée à l'arrivée sur le nœud et sa réponse devient l'échéance (`DateEcheance`). Ses paramètres se déclarent comme ceux d'un nœud systémique :
+
+```csharp
+p.AttenteTemps<DateLimiteContestation>("delai-contestation",
+    prm => prm.Variable(DateLimiteContestation.DateAvis, DateAvis),
+    t => t.SurInterruption("fin-interrompue"));
+```
 
 **Décision.** `Si(valeur, noeud)` ajoute une branche, `Sinon(noeud)` est obligatoire. La valeur de `Si` doit être du type exact du résultat : pour un résultat `decimal`, écrivez `Si(500m, ...)` et non `Si(500, ...)`. Les branches sont comparées dans l'ordre par égalité.
 
@@ -719,7 +727,7 @@ Les diagrammes se lisent de gauche à droite. Passez `OrientationDiagramme.Verti
 | Décision | Losange | La requête |
 | Interactif | Parallélogramme | Le code de tâche |
 | Attente de signal | Stade | « signal » ou « signal de groupe » |
-| Attente de temps | Hexagone | La durée ou la variable de date |
+| Attente de temps | Hexagone | La durée, la variable de date ou la requête |
 | Sous-processus | Rectangle à doubles bords | La définition appelée |
 | Fin | Double cercle | Le nom de la fin, s'il diffère de l'identifiant |
 

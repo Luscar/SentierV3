@@ -66,7 +66,7 @@ internal static class DiagrammeMermaid
         NoeudDecision decision => $"{{\"{Libelle(noeud, decision.Requete?.Type.Name)}\"}}",
         NoeudInteractif interactif => $"[/\"{Libelle(noeud, $"tâche {interactif.CodeTache}")}\"/]",
         NoeudAttenteSignal signal => $"([\"{Libelle(noeud, signal.Groupe is null ? "signal" : "signal de groupe")}\"])",
-        NoeudAttenteTemps temps => $"{{{{\"{Libelle(noeud, temps.Duree is { } duree ? Duree(duree) : $"date {temps.Date}")}\"}}}}",
+        NoeudAttenteTemps temps => $"{{{{\"{Libelle(noeud, temps.Duree is { } duree ? Duree(duree) : temps.Requete is { } requete ? $"date de {requete.Type.Name}" : $"date {temps.Date}")}\"}}}}",
         NoeudSousProcessus sousProcessus => $"[[\"{Libelle(noeud, sousProcessus.CleDefinition)}\"]]",
         NoeudFin fin => $"(((\"{Libelle(noeud, fin.NomFin == noeud.Id ? null : fin.NomFin)}\")))",
         _ => $"[\"{Texte(noeud.Id)}\"]",
