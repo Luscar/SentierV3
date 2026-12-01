@@ -348,7 +348,7 @@ public class BoutEnBoutTests
             .Systeme<Tracer>("ouvrir")
             .SousProcessus("pieces", "DossierPieces")
             .Systeme<EchouerSi>("controle-ouverture", a => a.Valeur(EchouerSi.Etape, "ouverture"))
-            .Interactif("instruction", "INSTR")
+            .Interactif("instruction", "INSTR", "AGENT")
             .Systeme<EchouerSi>("controle-instruction", a => a.Valeur(EchouerSi.Etape, "instruction"))
             .AttenteTemps("delai", TimeSpan.FromDays(1))
             .Systeme<EchouerSi>("controle-delai", a => a.Valeur(EchouerSi.Etape, "delai"))

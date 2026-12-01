@@ -149,7 +149,7 @@
 
 ### 6.2 Nœud interactif
 
-- **N-4** Porte un **code de tâche**, transmis au bassin à la création.
+- **N-4** Porte un **code de tâche** et un **code de rôle**, transmis au bassin à la création.
 - **N-5** La commande **avant** s'exécute dans l'appel qui crée la tâche, juste avant sa création. La commande **après** s'exécute dans l'appel qui complète la tâche, après le versement des données reçues dans les variables.
 - **N-6** **Transitions nommées** : l'appelant choisit une transition par son nom en complétant la tâche ; il ne désigne jamais un nœud. Sans transition, l'instance va au nœud suivant. Une transition non déclarée est une erreur.
 - **N-7** **Escalade** facultative (voir 6.6).
@@ -432,7 +432,7 @@ Entier long sur 19 chiffres pour les identifiants et références ; entier sur 1
 
 Précisions :
 
-- **ABS-1** La demande de création de tâche porte : code de tâche, instance, identifiant d'affaires, clé de corrélation, définition, nœud, acteur, option d'assignation. Le bassin reste propriétaire de l'assignation, des files et de l'affichage.
+- **ABS-1** La demande de création de tâche porte : code de tâche, code de rôle, instance, identifiant d'affaires, clé de corrélation, définition, nœud, acteur de l'appel, acteur de création du processus (celui de l'instance de tête), option d'assignation. Le bassin reste propriétaire de l'assignation, des files et de l'affichage.
 - **ABS-2** Les écouteurs de fin reçoivent **toutes** les fins, sous-processus compris, avec : instance, instance parente (donc l'indicateur « sous-processus »), définition, identifiant d'affaires, clé de corrélation, statut (terminée ou annulée), nom de la fin, acteur. Zéro, un ou plusieurs écouteurs.
 - **ABS-3** **Module Autofac** : l'enregistrement tient en une ligne (options et assemblies à balayer), plus les deux adaptateurs obligatoires. Le module :
   - découvre par balayage les définitions (singletons), les commandes et requêtes (sous leur propre type, une instance par résolution) et les écouteurs (par scope) ; toutes classes concrètes, publiques ou non, imbriquées comprises ; un filtre facultatif restreint le balayage ;

@@ -100,7 +100,8 @@ Un nœud interactif crée une tâche dans le bassin de l'application et attend q
 public class BassinTaches(IServiceTaches taches) : IBassinTaches
 {
     public Task<long> CreerTacheAsync(DemandeTache demande, CancellationToken cancellationToken)
-        => taches.CreerAsync(demande.CodeTache, demande.IdAffaire, demande.AssignerAActeur ? demande.Acteur : null, cancellationToken);
+        => taches.CreerAsync(demande.CodeTache, demande.CodeRole, demande.IdAffaire, demande.ActeurCreation,
+            demande.AssignerAActeur ? demande.Acteur : null, cancellationToken);
 
     public Task AnnulerTacheAsync(long refTache, string acteur, CancellationToken cancellationToken)
         => taches.AnnulerAsync(refTache, acteur, cancellationToken);
@@ -108,7 +109,9 @@ public class BassinTaches(IServiceTaches taches) : IBassinTaches
 ```
 
 - `CreerTacheAsync` retourne l'identifiant de la tâche dans le bassin. Le moteur le conserve (`REF_TACHE`) : c'est avec lui que l'application complétera la tâche.
-- `DemandeTache` porte le code de tâche du nœud, l'instance, l'affaire, la clé de corrélation, la définition, le nœud et l'acteur de l'appel.
+- `DemandeTache` porte le code de tâche et le code de rôle du nœud, l'instance, l'affaire, la clé de corrélation, la définition, le nœud, l'acteur de l'appel et l'acteur de création.
+- `Acteur` est l'acteur de l'appel en cours : au démarrage, celui qui démarre ; après une complétion, celui qui a complété la tâche précédente ; après un signal ou une échéance, l'appelant de ce signal ou de cette échéance.
+- `ActeurCreation` est l'acteur qui a démarré le processus (`LOGON_CREA` de l'instance de tête). Dans un sous-processus, c'est toujours celui du processus de tête.
 - `AssignerAActeur` reprend `AssignerPremiereTache` de la demande de démarrage. L'assignation reste la décision du bassin.
 - `AnnulerTacheAsync` est appelé quand une instance arrêtée sur une tâche est annulée.
 
@@ -207,7 +210,7 @@ public sealed class DemandeRemboursement : IDefinitionProcessus
             .Valeur(ExigeApprobation.Seuil, 500m)
             .Si(true, "approbation")
             .Sinon("paiement"))
-        .Interactif("approbation", "APPROB_REMB", t => t
+        .Interactif("approbation", "APPROB_REMB", "GESTIONNAIRE", t => t
             .Avant<PreparerDossier>()
             .Apres<ConsignerApprobation>()
             .Sur("refusee", "fin-refusee")
@@ -252,7 +255,7 @@ public sealed class Paiement : IDefinitionProcessus
 | `Systeme<TCommande>(id, parametres?)` | Exécute une commande, puis continue. | Non |
 | `Decision<TRequete>(id, d => ...)` | Choisit une branche selon le résultat d'une requête. | Non |
 | `Decision(id, variable, d => ...)` | Choisit une branche selon la valeur d'une variable. | Non |
-| `Interactif(id, codeTache, t => ...)` | Crée une tâche dans le bassin et attend sa complétion. | Oui |
+| `Interactif(id, codeTache, codeRole, t => ...)` | Crée une tâche pour le rôle dans le bassin et attend sa complétion. | Oui |
 | `AttenteSignal(id, signal, s => ...)` | Attend un signal nommé. | Oui |
 | `AttenteTemps(id, duree, t => ...)` ou `AttenteTemps(id, variableDate, t => ...)` | Attend une durée, ou la date portée par une variable. | Oui |
 | `SousProcessus(id, cleDefinition, s => ...)` | Démarre une instance enfant d'une autre définition. | Seulement si l'enfant s'arrête |
@@ -300,7 +303,7 @@ public static readonly Variable<string> GroupeBlocage = Variable.Texte("groupeBl
 **Escalade.** `Echeance` sur un nœud interactif ou une attente de signal évite qu'une instance reste bloquée indéfiniment : le délai dépassé, l'instance va au nœud d'escalade.
 
 ```csharp
-.Interactif("approbation", "APPROB", t => t
+.Interactif("approbation", "APPROB", "GESTIONNAIRE", t => t
     .Echeance(TimeSpan.FromDays(10), "relance-gestionnaire"))
 ```
 
@@ -619,7 +622,7 @@ Pour retirer ou renommer un point d'attente, déclarez une correspondance. Les i
 ```csharp
 public void Definir(IProcessusBuilder p) => p
     // ...
-    .Interactif("controle", "APPROB_REMB")      // s'appelait « approbation »
+    .Interactif("controle", "APPROB_REMB", "GESTIONNAIRE")      // s'appelait « approbation »
     // ...
     .Correspondance("approbation", "controle");
 ```

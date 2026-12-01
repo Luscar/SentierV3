@@ -76,7 +76,8 @@ Un nœud interactif crée une tâche dans le bassin de l'application et attend s
 public class BassinTaches(IServiceTaches taches) : IBassinTaches
 {
     public Task<long> CreerTacheAsync(DemandeTache demande, CancellationToken cancellationToken)
-        => taches.CreerAsync(demande.CodeTache, demande.IdAffaire, demande.AssignerAActeur ? demande.Acteur : null, cancellationToken);
+        => taches.CreerAsync(demande.CodeTache, demande.CodeRole, demande.IdAffaire, demande.ActeurCreation,
+            demande.AssignerAActeur ? demande.Acteur : null, cancellationToken);
 
     public Task AnnulerTacheAsync(long refTache, string acteur, CancellationToken cancellationToken)
         => taches.AnnulerAsync(refTache, acteur, cancellationToken);
@@ -84,7 +85,8 @@ public class BassinTaches(IServiceTaches taches) : IBassinTaches
 ```
 
 - `CreerTacheAsync` retourne l'identifiant de la tâche dans le bassin. Le moteur le conserve ; l'application le repasse à `CompleterTacheAsync` quand la tâche est terminée.
-- `DemandeTache` porte `CodeTache`, `IdInstance`, `IdAffaire`, `CleCorrelation`, `CleDefinition`, `Noeud`, `Acteur` et `AssignerAActeur`.
+- `DemandeTache` porte `CodeTache`, `CodeRole`, `IdInstance`, `IdAffaire`, `CleCorrelation`, `CleDefinition`, `Noeud`, `Acteur`, `ActeurCreation` et `AssignerAActeur`.
+- `Acteur` est l'acteur de l'appel en cours. `ActeurCreation` est celui qui a démarré le processus de tête, même pour une tâche d'un sous-processus.
 - `AnnulerTacheAsync` est appelé quand une instance arrêtée sur une tâche est annulée.
 
 Le moteur exige un `IBassinTaches` même si aucune définition n'a de nœud interactif. Dans ce cas, enregistrez une implémentation qui lève une exception :

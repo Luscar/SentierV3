@@ -22,6 +22,10 @@ public class MoteurTests
         var tache = Assert.Single(banc.Bassin.Creees);
         Assert.True(tache.AssignerAActeur);
         Assert.Equal(42, tache.IdAffaire);
+        Assert.Equal("VERIF", tache.CodeTache);
+        Assert.Equal("VERIFICATEUR", tache.CodeRole);
+        Assert.Equal("alice", tache.Acteur);
+        Assert.Equal("alice", tache.ActeurCreation);
         var finEnfant = Assert.Single(banc.Ecouteur.Fins);
         Assert.True(finEnfant.EstSousProcessus);
         Assert.Equal("identifiee", finEnfant.NomFin);
@@ -35,6 +39,10 @@ public class MoteurTests
         Assert.Equal("COMPTA", etat.CodeTache);
         Assert.Equal("apres-verification", banc.Journal.Lignes[^1]);
         Assert.False(banc.Bassin.Creees[^1].AssignerAActeur);
+        // Tâche d'un sous-processus : l'acteur est celui de la complétion, l'acteur de création celui du processus de tête.
+        Assert.Equal("COMPTABLE", banc.Bassin.Creees[^1].CodeRole);
+        Assert.Equal("bob", banc.Bassin.Creees[^1].Acteur);
+        Assert.Equal("alice", banc.Bassin.Creees[^1].ActeurCreation);
 
         // Compléter deux fois la même tâche ne fait pas avancer deux fois.
         await Assert.ThrowsAsync<TacheIntrouvableException>(() => moteur.CompleterTacheAsync(101, "bob"));
@@ -458,7 +466,7 @@ public class MoteurTests
                     .Echeance(TimeSpan.FromDays(5), "relance"))
                 .Fin("traitee")
 
-                .Interactif("relance", "RELANCE", t => t
+                .Interactif("relance", "RELANCE", "AGENT", t => t
                     .Apres<ConsignerVerification>()
                     .Echeance(TimeSpan.FromDays(1), "fin-abandon"))
                 .Aller("traitee")
@@ -472,7 +480,7 @@ public class MoteurTests
 
         public void Definir(IProcessusBuilder p)
         {
-            p.Interactif("controle", "VERIF").Fin("cotisee");
+            p.Interactif("controle", "VERIF", "VERIFICATEUR").Fin("cotisee");
             if (correspondance) p.Correspondance("verification", "controle");
         }
     }

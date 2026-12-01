@@ -57,7 +57,7 @@ public class DeclarationOriginale : IDefinitionProcessus
         .Decision<DoitEtreVerifiee>("a-verifier", d => d
             .Si(true, "verification")
             .Sinon("comptabilisation"))
-        .Interactif("verification", "VERIF", t => t
+        .Interactif("verification", "VERIF", "VERIFICATEUR", t => t
             .Avant<PreparerVerification>()
             .Apres<ConsignerVerification>()
             .Sur("refusee", "valider")           // retour en arrière

@@ -297,8 +297,9 @@ public sealed class MoteurSentier : IMoteurSentier
                 case NoeudInteractif interactif:
                     if (interactif.Avant is not null) await ExecuterAsync(appel, instance, noeud.Id, interactif.Avant);
                     instance.RefTache = await _bassin.CreerTacheAsync(
-                        new DemandeTache(interactif.CodeTache, instance.Id, instance.IdAffaire, instance.CleCorrelation,
-                            instance.CleDefinition, noeud.Id, appel.Acteur, appel.Assigner), appel.Ct);
+                        new DemandeTache(interactif.CodeTache, interactif.CodeRole, instance.Id, instance.IdAffaire,
+                            instance.CleCorrelation, instance.CleDefinition, noeud.Id, appel.Acteur,
+                            await ActeurCreationAsync(appel, instance), appel.Assigner), appel.Ct);
                     instance.DateEcheance = interactif.Escalade?.Calculer(_depot.Maintenant, instance.Variables, noeud.Id);
                     await AttendreAsync(appel, instance, TypeAttente.Tache);
                     return;
@@ -353,6 +354,14 @@ public sealed class MoteurSentier : IMoteurSentier
             instance = parent;
             await AvancerAsync(appel, instance, suite);
         }
+    }
+
+    /// <summary>Logon de création du processus : celui de l'instance de tête, même pour une tâche d'un sous-processus.</summary>
+    private async Task<string> ActeurCreationAsync(Appel appel, Instance instance)
+    {
+        if (instance.IdParent is null) return instance.ActeurDemarrage;
+        var tete = await _depot.ChargerTeteAsync(instance.CleCorrelation, appel.Ct);
+        return tete?.ActeurDemarrage ?? instance.ActeurDemarrage;
     }
 
     private async Task<Instance> DemarrerEnfantAsync(Appel appel, Instance parent, NoeudSousProcessus noeud)

@@ -7,6 +7,6 @@ public sealed class Comptabilisation : IDefinitionProcessus
     public string Cle => CleDefinition;
 
     public void Definir(IProcessusBuilder p) => p
-        .Interactif("comptabiliser", "COMPTA")
+        .Interactif("comptabiliser", "COMPTA", "COMPTABLE")
         .Fin("comptabilisee");
 }

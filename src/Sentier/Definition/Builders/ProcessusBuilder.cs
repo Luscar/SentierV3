@@ -31,9 +31,11 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
         return Ajouter(noeud);
     }
 
-    public IProcessusBuilder Interactif(string id, string codeTache, Action<IInteractifBuilder>? tache = null)
+    public IProcessusBuilder Interactif(string id, string codeTache, string codeRole, Action<IInteractifBuilder>? tache = null)
     {
-        var noeud = new NoeudInteractif(id, codeTache);
+        if (string.IsNullOrWhiteSpace(codeTache)) _erreurs.Add($"Nœud « {id} » : le code de tâche est vide.");
+        if (string.IsNullOrWhiteSpace(codeRole)) _erreurs.Add($"Nœud « {id} » : le code de rôle est vide.");
+        var noeud = new NoeudInteractif(id, codeTache, codeRole);
         tache?.Invoke(new InteractifBuilder(this, noeud, _erreurs));
         return Ajouter(noeud);
     }
