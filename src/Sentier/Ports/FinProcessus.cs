@@ -1,3 +1,4 @@
+using Sentier.Modeles.Enumerations;
 namespace Sentier;
 
 public sealed record FinProcessus(

@@ -43,7 +43,7 @@ internal static class PageHtml
         Table(corps, ["Clé de corrélation", "Identifiant d'affaires", "Définition", "Statut", "Fin", "Démarrée", "Par", "Terminée"],
         [[
             Code(tete.CleCorrelation), E(tete.IdAffaire.ToString(CultureInfo.InvariantCulture)), Code(tete.CleDefinition),
-            E(Statut(tete.Statut)), Code(tete.NomFin), E(Date(tete.DateDemarrage)), E(tete.ActeurDemarrage), E(Date(tete.DateFin)),
+            E(tete.Statut.Libelle), Code(tete.NomFin), E(Date(tete.DateDemarrage)), E(tete.ActeurDemarrage), E(Date(tete.DateFin)),
         ]]);
         Diagramme(corps, diagramme);
 
@@ -51,8 +51,8 @@ internal static class PageHtml
         Table(corps, ["Instance", "Définition", "Statut", "Nœud courant", "Attente", "Tâche", "Échéance", "Groupe de signal"],
             arbre.Select(a => new[]
             {
-                E(a.Instance.Id.ToString(CultureInfo.InvariantCulture)), Code(a.Definition.Cle), E(Statut(a.Instance.Statut)),
-                Code(a.Courant ?? a.Instance.NoeudCourant), E(a.Instance.Attente?.ToString()),
+                E(a.Instance.Id.ToString(CultureInfo.InvariantCulture)), Code(a.Definition.Cle), E(a.Instance.Statut.Libelle),
+                Code(a.Courant ?? a.Instance.NoeudCourant), E(a.Instance.Attente?.Libelle),
                 E(a.Instance.RefTache?.ToString(CultureInfo.InvariantCulture)), E(Date(a.Instance.DateEcheance)), Code(a.Instance.GroupeSignal),
             }));
 
@@ -143,12 +143,6 @@ internal static class PageHtml
 
         """;
 
-    private static string Statut(StatutInstance statut) => statut switch
-    {
-        StatutInstance.EnCours => "En cours",
-        StatutInstance.Terminee => "Terminée",
-        _ => "Annulée",
-    };
 
     private static string? Date(DateTime? date) => date?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 

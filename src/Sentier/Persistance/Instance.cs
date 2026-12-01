@@ -1,3 +1,4 @@
+using Sentier.Modeles.Enumerations;
 namespace Sentier.Persistance;
 
 /// <summary>Instance en mémoire pendant un appel.</summary>
@@ -9,7 +10,7 @@ internal sealed class Instance
     public required string CleDefinition { get; init; }
     public long? IdParent { get; init; }
     public required string NoeudCourant { get; set; }
-    public StatutInstance Statut { get; set; }
+    public StatutInstance Statut { get; set; } = StatutInstance.EnCours;
     public string? NomFin { get; set; }
     public TypeAttente? Attente { get; set; }
     public long? RefTache { get; set; }

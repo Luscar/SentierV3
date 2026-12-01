@@ -1,3 +1,4 @@
+using Sentier.Modeles.Enumerations;
 namespace Sentier;
 
 /// <summary>État atteint par une instance de tête et par le nœud actif de son arbre.</summary>

@@ -1,3 +1,4 @@
+using Sentier.Modeles.Enumerations;
 using System.Data;
 using System.Data.SQLite;
 using System.Transactions;
@@ -403,7 +404,7 @@ public class BoutEnBoutTests
                 new { cle = fin.CleCorrelation, defin = fin.CleDefinition, nom = fin.NomFin });
             if (!fin.EstSousProcessus)
                 await connexion.ExecuteAsync("UPDATE APP_LIEN SET STATUT = :statut, NOM_FIN = :nom WHERE CLE = :cle",
-                    new { statut = fin.Statut == StatutInstance.Terminee ? "TERMINEE" : "ANNULEE", nom = fin.NomFin, cle = fin.CleCorrelation });
+                    new { statut = fin.Statut.Code, nom = fin.NomFin, cle = fin.CleCorrelation });
         }
     }
 }

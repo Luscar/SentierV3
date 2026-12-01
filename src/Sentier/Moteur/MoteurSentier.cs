@@ -1,3 +1,4 @@
+using Sentier.Modeles.Enumerations;
 using Sentier.Persistance;
 
 namespace Sentier;
@@ -207,7 +208,7 @@ public sealed class MoteurSentier : IMoteurSentier
         Donnees? donnees = null, CancellationToken cancellationToken = default)
     {
         var instance = (await _depot.ChargerEnCoursAsync(cleCorrelation, cancellationToken))
-            .FirstOrDefault(i => i.Attente is TypeAttente.Signal or TypeAttente.Temps);
+            .FirstOrDefault(i => i.Attente == TypeAttente.Signal || i.Attente == TypeAttente.Temps);
         if (instance is null) return NonTraitee;
 
         var attente = NoeudAttendu(instance);
@@ -226,7 +227,7 @@ public sealed class MoteurSentier : IMoteurSentier
         // De la feuille vers la tête : la tâche ouverte est annulée avant ses parents.
         foreach (var instance in await _depot.ChargerEnCoursAsync(cleCorrelation, cancellationToken))
         {
-            if (instance is { Attente: TypeAttente.Tache, RefTache: { } refTache })
+            if (instance.Attente == TypeAttente.Tache && instance.RefTache is { } refTache)
                 await _bassin.AnnulerTacheAsync(refTache, acteur, cancellationToken);
             await HistoriserAsync(appel, instance, instance.NoeudCourant, "ANNULATION", null);
             instance.CesserAttente();
@@ -343,7 +344,7 @@ public sealed class MoteurSentier : IMoteurSentier
     private async Task PoursuivreAsync(Appel appel, Instance instance, string depart)
     {
         await AvancerAsync(appel, instance, depart);
-        while (instance is { Statut: StatutInstance.Terminee, IdParent: { } idParent })
+        while (instance.Statut == StatutInstance.Terminee && instance.IdParent is { } idParent)
         {
             var parent = await _depot.ChargerAsync(idParent, appel.Ct)
                 ?? throw new SentierException($"L'instance parente {idParent} est introuvable.");

@@ -1,3 +1,4 @@
+using Sentier.Modeles.Enumerations;
 namespace Sentier;
 
 internal sealed class NoeudSousProcessus(string id, string cleDefinition) : Noeud(id)
