@@ -1,9 +1,10 @@
 using Sentier.Modeles.Enumerations;
 namespace Sentier;
 
-internal sealed class NoeudInteractif(string id, string codeTache) : Noeud(id)
+internal sealed class NoeudInteractif(string id, string codeTache, string codeRole) : Noeud(id)
 {
     public string CodeTache { get; } = codeTache;
+    public string CodeRole { get; } = codeRole;
     public AppelHandler? Avant { get; set; }
     public AppelHandler? Apres { get; set; }
     public Dictionary<string, string> Transitions { get; } = new(StringComparer.Ordinal);

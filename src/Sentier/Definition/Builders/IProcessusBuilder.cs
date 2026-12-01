@@ -15,8 +15,8 @@ public interface IProcessusBuilder
     /// <summary>Nœud décisionnel sur la valeur d'une variable de l'instance.</summary>
     IProcessusBuilder Decision<T>(string id, Variable<T> variable, Action<IDecisionBuilder> decision);
 
-    /// <summary>Nœud interactif : crée une tâche dans le bassin et attend sa complétion.</summary>
-    IProcessusBuilder Interactif(string id, string codeTache, Action<IInteractifBuilder>? tache = null);
+    /// <summary>Nœud interactif : crée une tâche dans le bassin, pour le rôle <paramref name="codeRole"/>, et attend sa complétion.</summary>
+    IProcessusBuilder Interactif(string id, string codeTache, string codeRole, Action<IInteractifBuilder>? tache = null);
 
     /// <summary>Attend un signal nommé.</summary>
     IProcessusBuilder AttenteSignal(string id, string signal, Action<IAttenteSignalBuilder>? attente = null);

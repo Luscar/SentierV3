@@ -79,12 +79,20 @@ public class DefinitionTests
             .AttenteSignal("a", "s", s => s
                 .Groupe("G").Groupe("H")
                 .Echeance(TimeSpan.FromDays(1), "nulle-part").Echeance(TimeSpan.FromDays(2), "fin"))
-            .Interactif("t", "T", t => t.Echeance(Variable.Date("limite"), "ailleurs"))
+            .Interactif("t", "T", "R", t => t.Echeance(Variable.Date("limite"), "ailleurs"))
             .Fin("fin"));
         Assert.Contains(erreurs, e => e.Contains("« a » : le groupe de corrélation est déclaré deux fois"));
         Assert.Contains(erreurs, e => e.Contains("« a » : l'échéance est déclarée deux fois"));
         Assert.Contains(erreurs, e => e.Contains("« nulle-part », qui n'existe pas"));
         Assert.Contains(erreurs, e => e.Contains("« ailleurs », qui n'existe pas"));
+    }
+
+    [Fact]
+    public void Interactif_sans_code_de_tache_ou_de_role()
+    {
+        var erreurs = Erreurs(p => p.Interactif("t", "", " ").Fin("fin"));
+        Assert.Contains(erreurs, e => e.Contains("« t » : le code de tâche est vide"));
+        Assert.Contains(erreurs, e => e.Contains("« t » : le code de rôle est vide"));
     }
 
     [Fact]
