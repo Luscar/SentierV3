@@ -1,3 +1,4 @@
+using Sentier.Modeles.Enumerations;
 using Sentier.Persistance;
 
 namespace Sentier;
@@ -98,12 +99,7 @@ public sealed class SuiviSentier : ISuiviSentier
         var blocs = new List<(string, DefinitionProcessus, string?, IReadOnlySet<string>)>();
         foreach (var (instance, definition, courant) in arbre)
         {
-            var statut = instance.Statut switch
-            {
-                StatutInstance.EnCours => "en cours",
-                StatutInstance.Terminee => "terminée",
-                _ => "annulée",
-            };
+            var statut = instance.Statut.Libelle.ToLowerInvariant();
             blocs.Add(($"{definition.Cle} — instance {instance.Id} ({statut})", definition, courant,
                 await _depot.NoeudsVisitesAsync(instance.Id, ct)));
         }
@@ -119,11 +115,11 @@ public sealed class SuiviSentier : ISuiviSentier
         var id = definition.Resoudre(arret.NoeudCourant);
         if (id is null) return (null, $"Le nœud « {arret.NoeudCourant} » n'existe plus et n'a pas de correspondance.");
 
-        var attendue = Codes.Attente(arret.TypeAttente);
+        var attendue = TypeAttente.DeNullable(arret.TypeAttente);
         var nature = definition.Noeud(id).Attente;
         return nature == attendue
             ? (id, null)
-            : (null, $"L'instance attend « {attendue} », mais le nœud « {id} » est de nature « {nature?.ToString() ?? "sans attente"} ».");
+            : (null, $"L'instance attend « {attendue?.Libelle} », mais le nœud « {id} » est de nature « {nature?.Libelle ?? "sans attente"} ».");
     }
 
     private async Task AjouterOrphelinesAsync(List<InstanceOrpheline> orphelines, LigneArret arret, string raison, CancellationToken ct)

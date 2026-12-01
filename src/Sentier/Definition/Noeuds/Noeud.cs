@@ -1,3 +1,4 @@
+using Sentier.Modeles.Enumerations;
 namespace Sentier;
 
 internal abstract class Noeud(string id)

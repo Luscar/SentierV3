@@ -1,3 +1,4 @@
+using Sentier.Modeles.Enumerations;
 using System.Transactions;
 
 namespace Sentier.Tests;

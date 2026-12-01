@@ -1,3 +1,4 @@
+using Sentier.Modeles.Enumerations;
 namespace Sentier.Tests;
 
 public class SuiviTests
@@ -19,7 +20,7 @@ public class SuiviTests
 
         // Correspondance vers un nœud d'une autre nature : la tâche attendue ne pourrait plus être complétée.
         orpheline = Assert.Single(await banc.CreerSuivi([new AutreNature(), .. SousProcessus]).VerifierInstancesAsync());
-        Assert.Contains("« Tache »", orpheline.Raison);
+        Assert.Contains("« Tâche »", orpheline.Raison);
         Assert.Contains("« Signal »", orpheline.Raison);
 
         // Définition retirée.
