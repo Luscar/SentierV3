@@ -166,6 +166,36 @@ public class MoteurTests
         await Assert.ThrowsAsync<SentierException>(() => banc.Moteur.ObtenirEtatAsync("cle-1"));
     }
 
+    [Fact]
+    public async Task Attente_de_temps_sur_une_requete()
+    {
+        using var banc = new Banc(new RappelRequete());
+        var etat = await banc.Moteur.DemarrerAsync(
+            new DemandeDemarrage("RappelRequete", 1, "rq", "alice") { Donnees = new Donnees().Avec(RappelRequete.Delai, 7) });
+
+        Assert.Equal(CalculerEcheance.Base.AddDays(7), etat.DateEcheance);
+        Assert.Equal("attendre", etat.NoeudCourant);
+    }
+
+    private sealed class RappelRequete : IDefinitionProcessus
+    {
+        public static readonly Variable<int> Delai = Variable.Entier("delai");
+        public string Cle => "RappelRequete";
+
+        public void Definir(IProcessusBuilder p) => p
+            .AttenteTemps<CalculerEcheance>("attendre", prm => prm.Variable(CalculerEcheance.Jours, Delai))
+            .Fin("fin");
+    }
+
+    private sealed class CalculerEcheance : IRequete<DateTime>
+    {
+        public static readonly DateTime Base = new(2030, 1, 1);
+        public static readonly Parametre<int> Jours = Parametre.Entier("jours");
+
+        public Task<DateTime> ExecuterAsync(ContexteRequete contexte, CancellationToken cancellationToken)
+            => Task.FromResult(Base.AddDays(contexte.Parametres.Lire(Jours)));
+    }
+
     private sealed class Rappel : IDefinitionProcessus
     {
         public static readonly Variable<DateTime> Date = Variable.Date("date");

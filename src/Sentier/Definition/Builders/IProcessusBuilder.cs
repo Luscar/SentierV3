@@ -27,6 +27,10 @@ public interface IProcessusBuilder
     /// <summary>Attend la date portée par une variable de l'instance.</summary>
     IProcessusBuilder AttenteTemps(string id, Variable<DateTime> date, Action<IAttenteTempsBuilder>? attente = null);
 
+    /// <summary>Attend la date retournée par une requête, exécutée à l'arrivée sur le nœud.</summary>
+    IProcessusBuilder AttenteTemps<TRequete>(string id, Action<IParametresBuilder>? parametres = null, Action<IAttenteTempsBuilder>? attente = null)
+        where TRequete : IRequete<DateTime>;
+
     /// <summary>Démarre une instance enfant d'une autre définition ; le parent reprend à la fin de l'enfant.</summary>
     IProcessusBuilder SousProcessus(string id, string cleDefinition, Action<ISousProcessusBuilder>? sorties = null);
 
