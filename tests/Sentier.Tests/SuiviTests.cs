@@ -214,6 +214,50 @@ public class SuiviTests
             historique.Select(e => new { e.Noeud, e.Evenement, e.Acteur }).Last());
     }
 
+    [Fact]
+    public async Task Liste_des_instances_d_une_cle()
+    {
+        using var banc = new Banc();
+        var suivi = banc.CreerSuivi();
+        Assert.Empty(await suivi.ListerInstancesAsync("absente"));
+
+        // Arrêtée dans « Compta » : la tête, « Identif » déjà terminé, puis « Compta » en cours.
+        await banc.Moteur.DemarrerAsync(banc.Demande("x", 10m));
+        await banc.Moteur.DemarrerAsync(banc.Demande("autre", 10m)); // une autre clé n'est pas listée
+        var instances = await suivi.ListerInstancesAsync("x");
+
+        Assert.Equal([1L, 2L, 3L], instances.Select(i => i.IdInstance));
+        Assert.Equal(["DeclOrign", "Identif", "Compta"], instances.Select(i => i.CleDefinition));
+        Assert.Equal([null, 1L, 1L], instances.Select(i => i.IdInstanceParent));
+        Assert.All(instances, i => Assert.Equal("x", i.CleCorrelation));
+        Assert.All(instances, i => Assert.Equal(42, i.IdAffaire));
+
+        var (tete, identif, compta) = (instances[0], instances[1], instances[2]);
+        Assert.True(tete.EstTete);
+        Assert.Equal(StatutInstance.EnCours, tete.Statut);
+        Assert.Equal("comptabilisation", tete.NoeudCourant);
+        Assert.Equal(10m, tete.Variables.Lire(DeclarationOriginale.Montant));
+        Assert.Equal("alice", tete.ActeurDemarrage);
+        Assert.Equal(banc.Horloge.Maintenant.DateTime, tete.DateDemarrage);
+
+        Assert.False(identif.EstTete);
+        Assert.Equal(StatutInstance.Terminee, identif.Statut);
+        Assert.Equal("identifiee", identif.NomFin);
+        Assert.NotNull(identif.DateFin);
+
+        Assert.True(compta.EnCours);
+        Assert.Equal("comptabiliser", compta.NoeudCourant);
+        Assert.Equal(TypeAttente.Tache, compta.TypeAttente);
+        Assert.NotNull(compta.RefTache);
+
+        // Annulée : l'arbre reste listé, terminé ou annulé.
+        await banc.Moteur.AnnulerAsync("x", "chef");
+        instances = await suivi.ListerInstancesAsync("x");
+        Assert.Equal(3, instances.Count);
+        Assert.DoesNotContain(instances, i => i.EnCours);
+        Assert.Equal(StatutInstance.Annulee, instances[0].Statut);
+    }
+
     /// <summary>La tâche « verification » est remplacée par une attente de signal : la correspondance ne peut pas s'appliquer.</summary>
     private sealed class AutreNature : IDefinitionProcessus
     {

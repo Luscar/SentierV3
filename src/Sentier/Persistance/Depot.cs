@@ -96,6 +96,12 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
             $"{Selection} WHERE CLE_CORREL = :CleCorrelation AND TE_SEQ_INSTC_PROCS = '{StatutInstance.EnCours.Code}' ORDER BY NO_SEQ_INSTC_PROCS DESC",
             new { CleCorrelation = cleCorrelation }, ct));
 
+    /// <summary>Toutes les instances de l'arbre, en cours ou non, de la tête aux sous-processus les plus récents.</summary>
+    public async Task<List<Instance>> ChargerArbreAsync(string cleCorrelation, CancellationToken ct)
+        => Vers(await bd.QueryAsync<LigneInstance>(
+            $"{Selection} WHERE CLE_CORREL = :CleCorrelation ORDER BY NO_SEQ_INSTC_PROCS",
+            new { CleCorrelation = cleCorrelation }, ct));
+
     public async Task<Instance?> ChargerParTacheAsync(long refTache, CancellationToken ct)
         => Vers(await bd.QuerySingleOrDefaultAsync<LigneInstance>(
             $"{Selection} WHERE REF_TACHE = :RefTache AND TE_SEQ_INSTC_PROCS = '{StatutInstance.EnCours.Code}' AND TYP_ATTEN = '{TypeAttente.Tache.Code}'",

@@ -146,7 +146,7 @@ Options disponibles :
 |---|---|---|
 | `Prefixe`, `Suffixe` | vides | Noms des tables et des séquences. |
 | `HistoriqueActif` | `false` | Consigne chaque entrée et sortie de nœud, et chaque annulation, dans la table `HIST_INSTC_PROCS`. |
-| `UrlMermaid` | jsDelivr | Adresse du module Mermaid chargé par les pages HTML du suivi (section 9.6). |
+| `UrlMermaid` | jsDelivr | Adresse du module Mermaid chargé par les pages HTML du suivi (section 9.7). |
 | `NombreMaxEtapes` | `1000` | Nombre maximal de nœuds exécutés par appel, contre les boucles sans fin. |
 
 **Sans Autofac**, vous construisez le moteur vous-même et fournissez un `IResolveurSentier` qui crée les handlers :
@@ -656,7 +656,7 @@ Ne changez ni la clé d'une définition ni le nom d'une variable tant que des in
 
 ## 9. Suivre et exploiter
 
-`ISuiviSentier` regroupe les outils de suivi et de support : vérification, migration, repositionnement, historique, diagrammes et pages HTML. Elle est séparée de `IMoteurSentier` et enregistrée par scope comme lui. Le moteur n'appelle jamais ces opérations : l'application les exécute quand elle le décide.
+`ISuiviSentier` regroupe les outils de suivi et de support : vérification, migration, repositionnement, liste des instances, historique, diagrammes et pages HTML. Elle est séparée de `IMoteurSentier` et enregistrée par scope comme lui. Le moteur n'appelle jamais ces opérations : l'application les exécute quand elle le décide.
 
 ### 9.1 Vérifier les instances
 
@@ -711,7 +711,21 @@ portee.Complete();
 
 Aucun contrôle n'empêche de sauter des étapes : réservez cette opération au support.
 
-### 9.4 Lire l'historique
+### 9.4 Lister les instances d'une clé
+
+```csharp
+foreach (var i in await suivi.ListerInstancesAsync("REMB-42", ct))
+    Console.WriteLine($"{i.IdInstance} (parent {i.IdInstanceParent}) {i.CleDefinition}/{i.NoeudCourant} {i.Statut.Libelle} {i.NomFin}");
+```
+
+Un sous-processus porte la clé de corrélation de son parent : la liste couvre donc tout l'arbre, la tête et chacun de ses sous-processus, en cours, terminés ou annulés.
+
+- Les instances sont dans l'ordre de création : la tête d'abord, et un parent avant ses enfants.
+- `IdInstanceParent` donne la hiérarchie ; il est nul pour la tête (`EstTete`).
+- Chaque instance porte son statut, son nœud courant (sa fin si elle est terminée), son attente (`TypeAttente`, `RefTache`, `DateEcheance`, `GroupeSignal`), ses dates de démarrage et de fin, et ses variables.
+- La liste est vide si la clé est inconnue. L'appel ne modifie rien et ne dépend pas de `HistoriqueActif`.
+
+### 9.5 Lire l'historique
 
 ```csharp
 foreach (var e in await suivi.LireHistoriqueAsync("REMB-42", ct))
@@ -720,7 +734,7 @@ foreach (var e in await suivi.LireHistoriqueAsync("REMB-42", ct))
 
 La liste couvre tout l'arbre de la clé de corrélation, sous-processus compris, dans l'ordre des événements. `Evenement` vaut `ENTREE`, `SORTIE` ou `ANNULATION` ; `Transition` porte la branche, le signal ou la transition empruntée à la sortie, `echeance` pour une escalade, `interruption` pour une attente interrompue et `repositionnement` pour un repositionnement. La liste est vide si `HistoriqueActif` était à `false` ou si la clé est inconnue.
 
-### 9.5 Diagrammes Mermaid
+### 9.6 Diagrammes Mermaid
 
 ```csharp
 foreach (var cle in suivi.ClesDefinitions)
@@ -747,7 +761,7 @@ Les flèches portent la valeur d'une branche, le signal ou la transition ; une e
 
 `DiagrammeInstanceAsync` dessine l'arbre d'une clé de corrélation : un bloc pour l'instance de tête, puis un par sous-processus en cours. Le nœud courant de chaque instance est en évidence. Si l'historique est actif, les nœuds déjà traversés sont colorés ; sinon seul le nœud courant l'est. Pour une instance terminée ou annulée, seule la tête est dessinée.
 
-### 9.6 Pages HTML
+### 9.7 Pages HTML
 
 Deux outils retournent une page HTML complète, à écrire dans un fichier ou à servir par un écran de support :
 
