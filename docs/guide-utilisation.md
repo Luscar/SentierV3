@@ -348,7 +348,7 @@ Déclarez chaque variable une seule fois, en constante statique sur la classe de
 
 Les variables entrent dans une instance de trois façons :
 
-- par les `Donnees` d'un démarrage, d'une complétion de tâche ou d'un signal ;
+- par les `Donnees` d'un démarrage ou d'une complétion de tâche, et par le dictionnaire `variables` d'un signal ;
 - par une commande, avec `contexte.Variables.Ecrire(...)` ;
 - par un sous-processus, à sa fin.
 
@@ -552,7 +552,19 @@ var debloquees = await moteur.SignalerGroupeAsync("BLOCAGE-COTISATION:employeur-
 
 - Un signal que rien n'attend n'est pas une erreur : `Traitee` vaut `false` et l'instance ne bouge pas. Le signal n'est pas mis en file ; il est perdu.
 - `cleDefinition` limite la remise aux instances de cette définition.
-- `transition` et `donnees` s'utilisent comme pour une tâche.
+- `transition` s'utilise comme pour une tâche.
+- `variables` est un dictionnaire des variables à modifier, indexé par nom ; chaque valeur est versée dans les variables de l'instance avant la reprise :
+
+```csharp
+await moteur.SignalerAsync("REMB-42", "paiement-confirme", "systeme-bancaire",
+    variables: new Dictionary<string, object?>
+    {
+        [DemandeRemboursement.NoteApprobateur.Nom] = "Paiement reçu",
+        ["montant-verse"] = 750m,
+    },
+    cancellationToken: ct);
+```
+
 - `SignalerGroupeAsync` ne lit que les instances abonnées au groupe, et retourne l'état de celles qui ont avancé. Une instance abonnée qui n'attend pas ce signal est ignorée.
 - Un signal diffusé ou de groupe fait avancer toutes les instances dans la transaction de l'appel : si un handler échoue pour l'une d'elles, rien n'est validé pour aucune.
 
@@ -585,7 +597,7 @@ if (!resultat.Traitee) { /* l'instance n'était pas arrêtée sur cette attente 
 - L'instance va au nœud déclaré par `SurInterruption` sur le nœud d'attente, sinon au nœud suivant. Pour une attente de temps, c'est le chemin de l'échéance ; pour une attente de signal, celui du signal principal.
 - La sortie est complète : l'échéance d'escalade et l'abonnement au groupe de corrélation sont abandonnés.
 - `noeud` est une garde : l'attente n'est interrompue que si l'instance est arrêtée sur ce nœud. Donnez-le pour ne pas interrompre l'attente suivante par un appel en retard.
-- `donnees` s'utilise comme pour un signal.
+- `donnees` s'utilise comme pour une tâche.
 - Si l'instance n'est pas arrêtée sur une attente de signal ou de temps (tâche ouverte, instance terminée, clé inconnue), l'appel est sans effet : `Traitee` vaut `false`. Une tâche se complète (section 6.3) ; pour le reste, il y a le repositionnement (section 9.3).
 - Dans l'historique, la sortie porte la transition `interruption` et l'acteur de l'appel.
 

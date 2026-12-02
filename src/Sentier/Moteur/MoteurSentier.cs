@@ -122,41 +122,41 @@ public sealed class MoteurSentier : IMoteurSentier
     }
 
     public async Task<ResultatSollicitation> SignalerAsync(string cleCorrelation, string signal, string acteur,
-        string? transition = null, Donnees? donnees = null, string? cleDefinition = null, CancellationToken cancellationToken = default)
+        string? transition = null, IReadOnlyDictionary<string, object?>? variables = null, string? cleDefinition = null, CancellationToken cancellationToken = default)
     {
         var enCours = await _depot.ChargerEnCoursAsync(cleCorrelation, cancellationToken);
         var feuille = enCours.FirstOrDefault(i => i.Attente == TypeAttente.Signal);
         return feuille is null
             ? NonTraitee
-            : await RecevoirSignalAsync(feuille, signal, acteur, transition, donnees, cleDefinition, cancellationToken);
+            : await RecevoirSignalAsync(feuille, signal, acteur, transition, variables, cleDefinition, cancellationToken);
     }
 
     public async Task<IReadOnlyList<EtatInstance>> DiffuserSignalAsync(string signal, string acteur, string? transition = null,
-        Donnees? donnees = null, string? cleDefinition = null, CancellationToken cancellationToken = default)
+        IReadOnlyDictionary<string, object?>? variables = null, string? cleDefinition = null, CancellationToken cancellationToken = default)
     {
         var etats = new List<EtatInstance>();
         foreach (var instance in await _depot.EnAttenteSignalAsync(cleDefinition, cancellationToken))
         {
-            var resultat = await RecevoirSignalAsync(instance, signal, acteur, transition, donnees, cleDefinition, cancellationToken);
+            var resultat = await RecevoirSignalAsync(instance, signal, acteur, transition, variables, cleDefinition, cancellationToken);
             if (resultat.Etat is not null) etats.Add(resultat.Etat);
         }
         return etats;
     }
 
     public async Task<IReadOnlyList<EtatInstance>> SignalerGroupeAsync(string groupeCorrelation, string signal, string acteur,
-        string? transition = null, Donnees? donnees = null, string? cleDefinition = null, CancellationToken cancellationToken = default)
+        string? transition = null, IReadOnlyDictionary<string, object?>? variables = null, string? cleDefinition = null, CancellationToken cancellationToken = default)
     {
         var etats = new List<EtatInstance>();
         foreach (var instance in await _depot.AbonneesAuGroupeAsync(groupeCorrelation, cancellationToken))
         {
-            var resultat = await RecevoirSignalAsync(instance, signal, acteur, transition, donnees, cleDefinition, cancellationToken);
+            var resultat = await RecevoirSignalAsync(instance, signal, acteur, transition, variables, cleDefinition, cancellationToken);
             if (resultat.Etat is not null) etats.Add(resultat.Etat);
         }
         return etats;
     }
 
     private async Task<ResultatSollicitation> RecevoirSignalAsync(Instance instance, string signal, string acteur,
-        string? transition, Donnees? donnees, string? cleDefinition, CancellationToken ct)
+        string? transition, IReadOnlyDictionary<string, object?>? variables, string? cleDefinition, CancellationToken ct)
     {
         if (cleDefinition is not null && cleDefinition != instance.CleDefinition) return NonTraitee;
         if (NoeudAttendu(instance) is not NoeudAttenteSignal noeud || !noeud.Signaux.TryGetValue(signal, out var cible)) return NonTraitee;
@@ -164,7 +164,7 @@ public sealed class MoteurSentier : IMoteurSentier
             cible = noeud.Transitions.TryGetValue(transition, out var nommee) ? nommee : throw new TransitionInconnueException(noeud.Id, transition);
 
         var appel = new Appel(acteur, false, _options.NombreMaxEtapes, ct);
-        instance.Variables.Appliquer(donnees);
+        instance.Variables.Appliquer(variables);
         await QuitterAttenteAsync(appel, instance, noeud, transition ?? signal);
         await PoursuivreAsync(appel, instance, cible ?? noeud.Suivant!);
         return new ResultatSollicitation(true, await EtatAsync(appel));
