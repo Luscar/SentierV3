@@ -33,6 +33,17 @@ public sealed class Variables
         foreach (var (nom, valeur) in donnees.Valeurs) _valeurs[nom] = valeur;
     }
 
+    /// <summary>Verse des valeurs indexées par nom de variable ; chaque valeur est sérialisée selon son type réel.</summary>
+    internal void Appliquer(IReadOnlyDictionary<string, object?>? valeurs)
+    {
+        if (valeurs is null) return;
+        foreach (var (nom, valeur) in valeurs)
+        {
+            if (string.IsNullOrWhiteSpace(nom)) throw new ArgumentException("Le nom d'une variable est vide.", nameof(valeurs));
+            _valeurs[nom] = JsonSerializer.SerializeToElement(valeur, valeur?.GetType() ?? typeof(object));
+        }
+    }
+
     internal void Fusionner(Variables autres)
     {
         foreach (var (nom, valeur) in autres._valeurs) _valeurs[nom] = valeur;

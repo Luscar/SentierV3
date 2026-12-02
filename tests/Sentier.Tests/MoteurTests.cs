@@ -61,9 +61,13 @@ public class MoteurTests
         signal = await moteur.SignalerAsync("cle-1", "paiement-recu", "sys", cleDefinition: "Compta");
         Assert.False(signal.Traitee);
 
-        signal = await moteur.SignalerAsync("cle-1", "paiement-recu", "sys");
+        // Le signal porte un dictionnaire des variables à modifier.
+        signal = await moteur.SignalerAsync("cle-1", "paiement-recu", "sys",
+            variables: new Dictionary<string, object?> { [DeclarationOriginale.Reference.Nom] = "R-2", ["montant-recu"] = 12.5m });
         Assert.True(signal.Traitee);
         Assert.Equal("delai-grace", signal.Etat!.NoeudCourant);
+        Assert.Equal("R-2", signal.Etat.Variables.Lire(DeclarationOriginale.Reference));
+        Assert.Equal(12.5m, signal.Etat.Variables.Lire(Variable.Decimal("montant-recu")));
         Assert.Equal(banc.Horloge.Maintenant.DateTime.AddDays(2), signal.Etat.DateEcheance);
 
         // Échéance : rien avant la date, puis déclenchement une seule fois.

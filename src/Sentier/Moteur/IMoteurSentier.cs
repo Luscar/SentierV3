@@ -13,20 +13,23 @@ public interface IMoteurSentier
         CancellationToken cancellationToken = default);
 
     /// <summary>Signal ciblé. Si rien n'attend ce signal, aucune erreur : le résultat l'indique.</summary>
+    /// <param name="variables">Variables à modifier, par nom ; chaque valeur est versée dans les variables de l'instance.</param>
     /// <param name="cleDefinition">Filtre : le signal n'est remis que si le nœud en attente appartient à une instance de cette définition.</param>
     Task<ResultatSollicitation> SignalerAsync(string cleCorrelation, string signal, string acteur, string? transition = null,
-        Donnees? donnees = null, string? cleDefinition = null, CancellationToken cancellationToken = default);
+        IReadOnlyDictionary<string, object?>? variables = null, string? cleDefinition = null, CancellationToken cancellationToken = default);
 
     /// <summary>Signal diffusé à toutes les instances qui l'attendent ; retourne l'état de celles qui ont avancé.</summary>
+    /// <param name="variables">Variables à modifier, par nom, dans chaque instance qui avance.</param>
     Task<IReadOnlyList<EtatInstance>> DiffuserSignalAsync(string signal, string acteur, string? transition = null,
-        Donnees? donnees = null, string? cleDefinition = null, CancellationToken cancellationToken = default);
+        IReadOnlyDictionary<string, object?>? variables = null, string? cleDefinition = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Signal envoyé aux instances abonnées à un groupe de corrélation (nœud d'attente déclaré avec Groupe) ;
     /// retourne l'état de celles qui ont avancé. Une instance qui n'attend pas ce signal est ignorée.
     /// </summary>
+    /// <param name="variables">Variables à modifier, par nom, dans chaque instance qui avance.</param>
     Task<IReadOnlyList<EtatInstance>> SignalerGroupeAsync(string groupeCorrelation, string signal, string acteur,
-        string? transition = null, Donnees? donnees = null, string? cleDefinition = null, CancellationToken cancellationToken = default);
+        string? transition = null, IReadOnlyDictionary<string, object?>? variables = null, string? cleDefinition = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Échéances dues à un instant donné : attentes de temps, et escalades de tâches ou d'attentes de signal.
