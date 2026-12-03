@@ -52,6 +52,29 @@ public sealed class SuiviSentier : ISuiviSentier
         CancellationToken cancellationToken = default)
         => _moteur.RepositionnerAsync(cleCorrelation, noeud, acteur, donnees, cancellationToken);
 
+    public async Task<IReadOnlyList<InstanceProcessus>> ListerInstancesAsync(string cleCorrelation, CancellationToken cancellationToken = default)
+        => (await _depot.ChargerArbreAsync(cleCorrelation, cancellationToken))
+            .Select(i => new InstanceProcessus
+            {
+                IdInstance = i.Id,
+                IdInstanceParent = i.IdParent,
+                IdAffaire = i.IdAffaire,
+                CleCorrelation = i.CleCorrelation,
+                CleDefinition = i.CleDefinition,
+                NoeudCourant = i.NoeudCourant,
+                Statut = i.Statut,
+                NomFin = i.NomFin,
+                TypeAttente = i.Attente,
+                RefTache = i.RefTache,
+                DateEcheance = i.DateEcheance,
+                GroupeSignal = i.GroupeSignal,
+                ActeurDemarrage = i.ActeurDemarrage,
+                DateDemarrage = i.DateDemarrage,
+                DateFin = i.DateFin,
+                Variables = i.Variables,
+            })
+            .ToArray();
+
     public async Task<IReadOnlyList<EvenementHistorique>> LireHistoriqueAsync(string cleCorrelation, CancellationToken cancellationToken = default)
         => (await _depot.HistoriqueAsync(cleCorrelation, cancellationToken))
             .Select(l => new EvenementHistorique(l.IdInstance, l.CleDefinition, l.Noeud, l.Evenement, l.Transition, l.Acteur, l.DateEvenement))

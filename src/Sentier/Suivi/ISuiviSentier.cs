@@ -33,6 +33,13 @@ public interface ISuiviSentier
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Toutes les instances d'une clé de corrélation : la tête et ses sous-processus, en cours, terminés ou annulés,
+    /// par ordre de création (un parent précède toujours ses enfants). <see cref="InstanceProcessus.IdInstanceParent"/>
+    /// donne la hiérarchie. Vide si la clé est inconnue. Ne modifie rien.
+    /// </summary>
+    Task<IReadOnlyList<InstanceProcessus>> ListerInstancesAsync(string cleCorrelation, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Historique de l'arbre d'instances d'une clé de corrélation, dans l'ordre des événements. Vide si
     /// l'historique n'était pas actif (<see cref="OptionsSentier.HistoriqueActif"/>) ou si la clé est inconnue.
     /// </summary>
