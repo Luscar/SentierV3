@@ -296,10 +296,11 @@ public sealed class MoteurSentier : IMoteurSentier
 
                 case NoeudInteractif interactif:
                     if (interactif.Avant is not null) await ExecuterAsync(appel, instance, noeud.Id, interactif.Avant);
+                    var tete = await TeteAsync(appel, instance);
                     instance.RefTache = await _bassin.CreerTacheAsync(
-                        new DemandeTache(interactif.CodeTache, interactif.CodeRole, instance.Id, instance.IdAffaire,
+                        new DemandeTache(interactif.CodeTache, interactif.CodeRole, instance.Id, tete.Id, instance.IdAffaire,
                             instance.CleCorrelation, instance.CleDefinition, noeud.Id, appel.Acteur,
-                            await ActeurCreationAsync(appel, instance), appel.Assigner), appel.Ct);
+                            tete.ActeurDemarrage, appel.Assigner), appel.Ct);
                     instance.DateEcheance = interactif.Escalade?.Calculer(_depot.Maintenant, instance.Variables, noeud.Id);
                     await AttendreAsync(appel, instance, TypeAttente.Tache);
                     return;
@@ -354,12 +355,11 @@ public sealed class MoteurSentier : IMoteurSentier
         }
     }
 
-    /// <summary>Logon de création du processus : celui de l'instance de tête, même pour une tâche d'un sous-processus.</summary>
-    private async Task<string> ActeurCreationAsync(Appel appel, Instance instance)
+    /// <summary>Instance de tête du processus (identifiant et logon de création), même pour une tâche d'un sous-processus.</summary>
+    private async Task<Instance> TeteAsync(Appel appel, Instance instance)
     {
-        if (instance.IdParent is null) return instance.ActeurDemarrage;
-        var tete = await _depot.ChargerTeteAsync(instance.CleCorrelation, appel.Ct);
-        return tete?.ActeurDemarrage ?? instance.ActeurDemarrage;
+        if (instance.IdParent is null) return instance;
+        return await _depot.ChargerTeteAsync(instance.CleCorrelation, appel.Ct) ?? instance;
     }
 
     private async Task<Instance> DemarrerEnfantAsync(Appel appel, Instance parent, NoeudSousProcessus noeud)

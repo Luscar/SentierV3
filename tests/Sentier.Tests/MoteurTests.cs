@@ -26,6 +26,7 @@ public class MoteurTests
         Assert.Equal("VERIFICATEUR", tache.CodeRole);
         Assert.Equal("alice", tache.Acteur);
         Assert.Equal("alice", tache.ActeurCreation);
+        Assert.Equal(etat.IdInstance, tache.IdProcessus);
         var finEnfant = Assert.Single(banc.Ecouteur.Fins);
         Assert.True(finEnfant.EstSousProcessus);
         Assert.Equal("identifiee", finEnfant.NomFin);
@@ -43,6 +44,8 @@ public class MoteurTests
         Assert.Equal("COMPTABLE", banc.Bassin.Creees[^1].CodeRole);
         Assert.Equal("bob", banc.Bassin.Creees[^1].Acteur);
         Assert.Equal("alice", banc.Bassin.Creees[^1].ActeurCreation);
+        Assert.Equal(etat.IdInstance, banc.Bassin.Creees[^1].IdProcessus);
+        Assert.Equal(etat.IdInstanceActive, banc.Bassin.Creees[^1].IdInstance);
 
         // Compléter deux fois la même tâche ne fait pas avancer deux fois.
         await Assert.ThrowsAsync<TacheIntrouvableException>(() => moteur.CompleterTacheAsync(101, "bob"));

@@ -111,6 +111,7 @@ public class BassinTaches(IServiceTaches taches) : IBassinTaches
 - `CreerTacheAsync` retourne l'identifiant de la tâche dans le bassin. Le moteur le conserve (`REF_TACHE`) : c'est avec lui que l'application complétera la tâche.
 - `DemandeTache` porte le code de tâche et le code de rôle du nœud, l'instance, l'affaire, la clé de corrélation, la définition, le nœud, l'acteur de l'appel et l'acteur de création.
 - `Acteur` est l'acteur de l'appel en cours : au démarrage, celui qui démarre ; après une complétion, celui qui a complété la tâche précédente ; après un signal ou une échéance, l'appelant de ce signal ou de cette échéance.
+- `IdProcessus` est l'identifiant de l'instance de tête, c'est-à-dire le numéro de processus retourné au démarrage. Dans un sous-processus, il diffère de `IdInstance`, qui désigne l'instance enfant portant la tâche.
 - `ActeurCreation` est l'acteur qui a démarré le processus (`LOGON_CREA` de l'instance de tête). Dans un sous-processus, c'est toujours celui du processus de tête.
 - `AssignerAActeur` reprend `AssignerPremiereTache` de la demande de démarrage. L'assignation reste la décision du bassin.
 - `AnnulerTacheAsync` est appelé quand une instance arrêtée sur une tâche est annulée.
