@@ -77,7 +77,7 @@ public class BassinTaches(IServiceTaches taches) : IBassinTaches
 {
     public Task<long> CreerTacheAsync(DemandeTache demande, CancellationToken cancellationToken)
         => taches.CreerAsync(demande.CodeTache, demande.CodeRole, demande.IdAffaire, demande.ActeurCreation,
-            demande.AssignerAActeur ? demande.Acteur : null, cancellationToken);
+            demande.AssignerA, cancellationToken);
 
     public Task AnnulerTacheAsync(long refTache, string acteur, CancellationToken cancellationToken)
         => taches.AnnulerAsync(refTache, acteur, cancellationToken);
@@ -85,7 +85,8 @@ public class BassinTaches(IServiceTaches taches) : IBassinTaches
 ```
 
 - `CreerTacheAsync` retourne l'identifiant de la tâche dans le bassin. Le moteur le conserve ; l'application le repasse à `CompleterTacheAsync` quand la tâche est terminée.
-- `DemandeTache` porte `CodeTache`, `CodeRole`, `IdInstance`, `IdProcessus`, `IdAffaire`, `CleCorrelation`, `CleDefinition`, `Noeud`, `Acteur`, `ActeurCreation` et `AssignerAActeur`.
+- `DemandeTache` porte `CodeTache`, `CodeRole`, `IdInstance`, `IdProcessus`, `IdAffaire`, `CleCorrelation`, `CleDefinition`, `Noeud`, `Acteur`, `ActeurCreation` et `AssignerA`.
+- `AssignerA` est le logon à qui assigner la tâche, ou `null` pour la file du rôle : l'acteur de l'appel si l'appel le demande (démarrage ou interruption avec assignation), sinon celui que désigne la règle `Assigner` du nœud.
 - `IdProcessus` est l'identifiant de l'instance de tête (le numéro de processus retourné au démarrage), même pour une tâche d'un sous-processus ; `IdInstance` est l'instance qui porte la tâche.
 - `Acteur` est l'acteur de l'appel en cours. `ActeurCreation` est celui qui a démarré le processus de tête, même pour une tâche d'un sous-processus.
 - `AnnulerTacheAsync` est appelé quand une instance arrêtée sur une tâche est annulée.

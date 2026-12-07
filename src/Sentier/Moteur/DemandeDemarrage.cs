@@ -4,6 +4,9 @@ public sealed record DemandeDemarrage(string CleDefinition, long IdAffaire, stri
 {
     public Donnees? Donnees { get; init; }
 
-    /// <summary>Transmis au bassin pour les tâches créées par cet appel ; l'assignation reste sa décision.</summary>
+    /// <summary>
+    /// La tâche créée par cet appel, s'il en crée une, est assignée à l'acteur (<see cref="DemandeTache.AssignerA"/>),
+    /// quelle que soit la règle d'assignation du nœud. Le bassin reste maître de l'assignation.
+    /// </summary>
     public bool AssignerPremiereTache { get; init; }
 }

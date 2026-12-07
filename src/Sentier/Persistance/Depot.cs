@@ -163,6 +163,30 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
              ORDER BY H.NO_SEQ_HIST_INSTC_PROCS
             """, new { CleCorrelation = cleCorrelation }, ct)).ToList();
 
+    /// <summary>
+    /// Dernier acteur qui a complété la tâche d'un nœud : sa dernière sortie qui n'est ni une échéance ni un
+    /// repositionnement, parmi les instances d'une définition sous une clé de corrélation.
+    /// </summary>
+    public async Task<string?> DernierCompleteurAsync(string cleCorrelation, string cleDefinition, string noeud, CancellationToken ct)
+        => (await bd.QueryAsync<string?>($"""
+            SELECT H.LOGON
+              FROM {noms.TableHistorique} H
+              JOIN {noms.TableInstance} I ON I.NO_SEQ_INSTC_PROCS = H.NO_SEQ_INSTC_PROCS
+             WHERE I.CLE_CORREL = :CleCorrelation AND I.CLE_DEFIN = :CleDefinition
+               AND H.ID_NOEUD = :Noeud AND H.ID_EVEN = 'SORTIE'
+               AND (H.ID_CHEM IS NULL OR H.ID_CHEM NOT IN (:Echeance, :Repositionnement))
+             ORDER BY H.NO_SEQ_HIST_INSTC_PROCS DESC
+            """,
+            new
+            {
+                CleCorrelation = cleCorrelation,
+                CleDefinition = cleDefinition,
+                Noeud = noeud,
+                Echeance = MoteurSentier.TransitionEcheance,
+                Repositionnement = MoteurSentier.TransitionRepositionnement,
+            }, ct))
+            .FirstOrDefault();
+
     public async Task<IReadOnlySet<string>> NoeudsVisitesAsync(long idInstance, CancellationToken ct)
         => (await bd.QueryAsync<string>(
             $"SELECT DISTINCT ID_NOEUD FROM {noms.TableHistorique} WHERE NO_SEQ_INSTC_PROCS = :IdInstance", new { IdInstance = idInstance }, ct))

@@ -49,8 +49,12 @@ public interface IMoteurSentier
     /// l'instance n'est pas arrêtée sur une attente de signal ou de temps : le résultat l'indique.
     /// </summary>
     /// <param name="noeud">Garde : l'attente n'est interrompue que si l'instance est arrêtée sur ce nœud.</param>
+    /// <param name="assignerProchaineTache">
+    /// La tâche créée par cet appel, s'il en crée une, est assignée à <paramref name="acteur"/> (<see cref="DemandeTache.AssignerA"/>),
+    /// quelle que soit la règle d'assignation du nœud.
+    /// </param>
     Task<ResultatSollicitation> InterrompreAttenteAsync(string cleCorrelation, string acteur, string? noeud = null,
-        Donnees? donnees = null, CancellationToken cancellationToken = default);
+        Donnees? donnees = null, bool assignerProchaineTache = false, CancellationToken cancellationToken = default);
 
     /// <summary>Annule l'arbre d'instances : tâches ouvertes dans le bassin, échéances et sous-processus.</summary>
     Task<EtatInstance?> AnnulerAsync(string cleCorrelation, string acteur, CancellationToken cancellationToken = default);

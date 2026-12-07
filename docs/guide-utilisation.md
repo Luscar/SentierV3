@@ -101,7 +101,7 @@ public class BassinTaches(IServiceTaches taches) : IBassinTaches
 {
     public Task<long> CreerTacheAsync(DemandeTache demande, CancellationToken cancellationToken)
         => taches.CreerAsync(demande.CodeTache, demande.CodeRole, demande.IdAffaire, demande.ActeurCreation,
-            demande.AssignerAActeur ? demande.Acteur : null, cancellationToken);
+            demande.AssignerA, cancellationToken);
 
     public Task AnnulerTacheAsync(long refTache, string acteur, CancellationToken cancellationToken)
         => taches.AnnulerAsync(refTache, acteur, cancellationToken);
@@ -113,7 +113,7 @@ public class BassinTaches(IServiceTaches taches) : IBassinTaches
 - `Acteur` est l'acteur de l'appel en cours : au démarrage, celui qui démarre ; après une complétion, celui qui a complété la tâche précédente ; après un signal ou une échéance, l'appelant de ce signal ou de cette échéance.
 - `IdProcessus` est l'identifiant de l'instance de tête, c'est-à-dire le numéro de processus retourné au démarrage. Dans un sous-processus, il diffère de `IdInstance`, qui désigne l'instance enfant portant la tâche.
 - `ActeurCreation` est l'acteur qui a démarré le processus (`LOGON_CREA` de l'instance de tête). Dans un sous-processus, c'est toujours celui du processus de tête.
-- `AssignerAActeur` reprend `AssignerPremiereTache` de la demande de démarrage. L'assignation reste la décision du bassin.
+- `AssignerA` est le logon à qui assigner la tâche, ou `null` pour la file du rôle. Il vient de l'option de l'appel (`AssignerPremiereTache` au démarrage, `assignerProchaineTache` à l'interruption : l'acteur de l'appel), sinon de la règle `Assigner` du nœud (section 3.3). L'assignation reste la décision du bassin.
 - `AnnulerTacheAsync` est appelé quand une instance arrêtée sur une tâche est annulée.
 
 ### 2.5 Enregistrer le moteur
@@ -278,6 +278,30 @@ p.AttenteTemps<DateLimiteContestation>("delai-contestation",
 - `Apres<TCommande>()` s'exécute dans l'appel qui complète la tâche.
 - `Sur(transition, noeud)` déclare une transition nommée. À la complétion, l'appelant choisit une transition ; sans transition, l'instance va au nœud suivant.
 - `Echeance(duree, noeud)` ou `Echeance(variableDate, noeud)` déclare une escalade (voir plus bas).
+- `Assigner(assignation)` déclare à qui assigner la tâche (voir plus bas).
+
+**Assignation d'une tâche.** Sans règle, la tâche va à la file du rôle. `Assigner` désigne un logon, transmis au bassin dans `DemandeTache.AssignerA` :
+
+| Règle | La tâche va à |
+|---|---|
+| `Assignation.CompleteurDe("noeud")` | Celui qui a complété en dernier la tâche de ce nœud interactif, dans le même processus et la même définition. |
+| `Assignation.Acteur` | L'acteur de l'appel qui crée la tâche (démarrage, complétion de la tâche précédente, signal, interruption, échéance). |
+| `Assignation.Createur` | Celui qui a démarré le processus (instance de tête). |
+| `Assignation.Variable(variable)` | Le logon porté par une variable `Variable<string>`. |
+
+Quand la règle ne désigne personne (nœud encore jamais complété, variable absente ou vide), la tâche va à la file du rôle. L'option de l'appel, `AssignerPremiereTache` au démarrage ou `assignerProchaineTache` à l'interruption (section 6.6), l'emporte sur la règle.
+
+Retour en correction après un refus, assigné au correcteur plutôt qu'à l'autorisateur qui refuse :
+
+```csharp
+.Interactif("correction", "CORR", "CORRECTEUR", t => t
+    .Assigner(Assignation.CompleteurDe("correction")))
+.Interactif("autorisation", "AUTOR", "AUTORISATEUR", t => t
+    .Sur("refuser", "correction"))
+.Fin("autorisee")
+```
+
+`CompleteurDe` lit l'historique : il exige `HistoriqueActif`, sinon la construction du moteur lève une `SentierException`. Une sortie par échéance ou par repositionnement n'est pas une complétion : après une escalade qui ramène sur le même nœud, la tâche retourne au même compléteur.
 
 **Attente d'un signal.**
 
@@ -367,7 +391,8 @@ La définition est validée à la construction du registre. `DefinitionInvalideE
 - décision sans `Sinon`, ou valeur de `Si` d'un autre type que le résultat ;
 - nœud inatteignable, ou nœud qui n'aboutit à aucune fin ;
 - paramètre obligatoire d'une commande ou d'une requête non fourni ;
-- signal, groupe de corrélation ou échéance déclaré deux fois sur un même nœud ;
+- signal, groupe de corrélation, échéance ou assignation déclaré deux fois sur un même nœud ;
+- `Assignation.CompleteurDe` vers un nœud qui n'est pas un nœud interactif de la définition ;
 - correspondance invalide ;
 - sous-processus inconnu, ou deux définitions de même clé.
 
@@ -502,7 +527,7 @@ var etat = await moteur.DemarrerAsync(
 
 - `IdAffaire` est l'identifiant de l'objet d'affaires, remis à chaque commande et au bassin.
 - `CleCorrelation` sert ensuite à signaler, annuler et consulter. Une clé déjà utilisée par une instance de tête lève `CleCorrelationDejaUtiliseeException`.
-- `AssignerPremiereTache` est transmis au bassin pour les tâches créées par cet appel.
+- `AssignerPremiereTache` : la tâche créée par cet appel, s'il en crée une, est assignée à l'acteur (`DemandeTache.AssignerA`), quelle que soit la règle du nœud.
 
 ### 6.2 Lire l'état
 
@@ -599,6 +624,7 @@ if (!resultat.Traitee) { /* l'instance n'était pas arrêtée sur cette attente 
 - La sortie est complète : l'échéance d'escalade et l'abonnement au groupe de corrélation sont abandonnés.
 - `noeud` est une garde : l'attente n'est interrompue que si l'instance est arrêtée sur ce nœud. Donnez-le pour ne pas interrompre l'attente suivante par un appel en retard.
 - `donnees` s'utilise comme pour une tâche.
+- `assignerProchaineTache: true` assigne à l'acteur de l'appel la tâche que l'interruption crée, s'il y en a une, quelle que soit la règle du nœud : celui qui interrompt l'attente reçoit la tâche suivante.
 - Si l'instance n'est pas arrêtée sur une attente de signal ou de temps (tâche ouverte, instance terminée, clé inconnue), l'appel est sans effet : `Traitee` vaut `false`. Une tâche se complète (section 6.3) ; pour le reste, il y a le repositionnement (section 9.3).
 - Dans l'historique, la sortie porte la transition `interruption` et l'acteur de l'appel.
 
