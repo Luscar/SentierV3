@@ -85,7 +85,8 @@ public class BassinTaches(IServiceTaches taches) : IBassinTaches
 ```
 
 - `CreerTacheAsync` retourne l'identifiant de la tâche dans le bassin. Le moteur le conserve ; l'application le repasse à `CompleterTacheAsync` quand la tâche est terminée.
-- `DemandeTache` porte `CodeTache`, `CodeRole`, `IdInstance`, `IdAffaire`, `CleCorrelation`, `CleDefinition`, `Noeud`, `Acteur`, `ActeurCreation` et `AssignerAActeur`.
+- `DemandeTache` porte `CodeTache`, `CodeRole`, `IdInstance`, `IdProcessus`, `IdAffaire`, `CleCorrelation`, `CleDefinition`, `Noeud`, `Acteur`, `ActeurCreation` et `AssignerAActeur`.
+- `IdProcessus` est l'identifiant de l'instance de tête (le numéro de processus retourné au démarrage), même pour une tâche d'un sous-processus ; `IdInstance` est l'instance qui porte la tâche.
 - `Acteur` est l'acteur de l'appel en cours. `ActeurCreation` est celui qui a démarré le processus de tête, même pour une tâche d'un sous-processus.
 - `AnnulerTacheAsync` est appelé quand une instance arrêtée sur une tâche est annulée.
 
