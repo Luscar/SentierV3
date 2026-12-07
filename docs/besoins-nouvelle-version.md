@@ -153,6 +153,7 @@
 - **N-5** La commande **avant** s'exécute dans l'appel qui crée la tâche, juste avant sa création. La commande **après** s'exécute dans l'appel qui complète la tâche, après le versement des données reçues dans les variables.
 - **N-6** **Transitions nommées** : l'appelant choisit une transition par son nom en complétant la tâche ; il ne désigne jamais un nœud. Sans transition, l'instance va au nœud suivant. Une transition non déclarée est une erreur.
 - **N-7** **Escalade** facultative (voir 6.6).
+- **N-7a** **Règle d'assignation** facultative, qui désigne le logon transmis au bassin : le dernier acteur ayant complété la tâche d'un nœud interactif donné (même processus, même définition ; une sortie par échéance ou repositionnement n'est pas une complétion ; exige l'historique), l'acteur de l'appel, l'acteur de création du processus, ou le logon porté par une variable. Si la règle ne désigne personne, la tâche va à la file du rôle. Exemple : correction → autorisation (refus) → retour en correction, assigné au correcteur.
 
 ### 6.3 Attente de signal
 
@@ -285,6 +286,7 @@ Tous les appels reçoivent un **acteur**, transmis aux handlers, au bassin, aux 
 - **API-22** Si l'instance n'est pas arrêtée sur une attente de signal ou de temps (tâche ouverte, instance terminée, clé inconnue, garde non respectée) : sans effet, le résultat l'indique.
 - **API-23** Sert surtout aux **essais systèmes** (ne pas attendre un délai de plusieurs jours) ; utilisable en production.
 - **API-24** Dans l'historique, la sortie porte une transition réservée (« interruption ») et l'acteur.
+- **API-24a** Option « assigner la prochaine tâche à l'acteur » : la tâche créée par cet appel est assignée à celui qui interrompt, comme l'option du démarrage. L'option de l'appel l'emporte sur la règle d'assignation du nœud.
 
 ### 8.7 Annuler
 
@@ -432,7 +434,7 @@ Entier long sur 19 chiffres pour les identifiants et références ; entier sur 1
 
 Précisions :
 
-- **ABS-1** La demande de création de tâche porte : code de tâche, code de rôle, instance, identifiant d'affaires, clé de corrélation, définition, nœud, acteur de l'appel, acteur de création du processus (celui de l'instance de tête), option d'assignation. Le bassin reste propriétaire de l'assignation, des files et de l'affichage.
+- **ABS-1** La demande de création de tâche porte : code de tâche, code de rôle, instance, identifiant d'affaires, clé de corrélation, définition, nœud, acteur de l'appel, acteur de création du processus (celui de l'instance de tête), logon à qui assigner la tâche (option de l'appel, sinon règle du nœud ; vide pour la file du rôle). Le bassin reste propriétaire de l'assignation, des files et de l'affichage.
 - **ABS-2** Les écouteurs de fin reçoivent **toutes** les fins, sous-processus compris, avec : instance, instance parente (donc l'indicateur « sous-processus »), définition, identifiant d'affaires, clé de corrélation, statut (terminée ou annulée), nom de la fin, acteur. Zéro, un ou plusieurs écouteurs.
 - **ABS-3** **Module Autofac** : l'enregistrement tient en une ligne (options et assemblies à balayer), plus les deux adaptateurs obligatoires. Le module :
   - découvre par balayage les définitions (singletons), les commandes et requêtes (sous leur propre type, une instance par résolution) et les écouteurs (par scope) ; toutes classes concrètes, publiques ou non, imbriquées comprises ; un filtre facultatif restreint le balayage ;

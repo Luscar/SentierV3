@@ -144,6 +144,9 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
                 erreurs.Add($"Le nœud « {noeud.Id} » mène à « {cible} », qui n'existe pas.");
             if (noeud is NoeudDecision { Sinon: null })
                 erreurs.Add($"La décision « {noeud.Id} » n'a pas de branche par défaut (Sinon).");
+            if (noeud is NoeudInteractif { Assignation: { Type: Assignation.Sorte.CompleteurDe, Noeud: { } source } }
+                && !(parId.TryGetValue(source, out var interactif) && interactif is NoeudInteractif))
+                erreurs.Add($"Le nœud « {noeud.Id} » est assigné au compléteur de « {source} », qui n'est pas un nœud interactif de la définition.");
         }
 
         foreach (var (ancien, nouveau) in _correspondances)
@@ -277,6 +280,14 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
         public IInteractifBuilder Sur(string transition, string cible)
         {
             noeud.Transitions[transition] = cible;
+            return this;
+        }
+
+        public IInteractifBuilder Assigner(Assignation assignation)
+        {
+            ArgumentNullException.ThrowIfNull(assignation);
+            if (noeud.Assignation is not null) erreurs.Add($"Nœud « {noeud.Id} » : l'assignation est déclarée deux fois.");
+            else noeud.Assignation = assignation;
             return this;
         }
     }

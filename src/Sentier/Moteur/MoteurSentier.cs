@@ -38,6 +38,17 @@ public sealed class MoteurSentier : IMoteurSentier
         _bassin = bassin;
         _ecouteurs = ecouteurs.ToArray();
         _options = options;
+        if (!options.HistoriqueActif)
+        {
+            var noeuds = registre.Definitions
+                .SelectMany(d => d.ListeNoeuds.OfType<NoeudInteractif>()
+                    .Where(n => n.Assignation?.Type == Assignation.Sorte.CompleteurDe)
+                    .Select(n => $"{d.Cle}.{n.Id}"))
+                .ToArray();
+            if (noeuds.Length > 0)
+                throw new SentierException(
+                    $"L'assignation au compléteur d'un nœud lit l'historique, qui est désactivé (OptionsSentier.HistoriqueActif) : {string.Join(", ", noeuds)}.");
+        }
         _depot = new Depot(bd, new NomsSentier(options), horloge ?? TimeProvider.System);
     }
 
@@ -205,7 +216,7 @@ public sealed class MoteurSentier : IMoteurSentier
     }
 
     public async Task<ResultatSollicitation> InterrompreAttenteAsync(string cleCorrelation, string acteur, string? noeud = null,
-        Donnees? donnees = null, CancellationToken cancellationToken = default)
+        Donnees? donnees = null, bool assignerProchaineTache = false, CancellationToken cancellationToken = default)
     {
         var instance = (await _depot.ChargerEnCoursAsync(cleCorrelation, cancellationToken))
             .FirstOrDefault(i => i.Attente == TypeAttente.Signal || i.Attente == TypeAttente.Temps);
@@ -214,7 +225,7 @@ public sealed class MoteurSentier : IMoteurSentier
         var attente = NoeudAttendu(instance);
         if (noeud is not null && noeud != attente.Id) return NonTraitee;
 
-        var appel = new Appel(acteur, false, _options.NombreMaxEtapes, cancellationToken);
+        var appel = new Appel(acteur, assignerProchaineTache, _options.NombreMaxEtapes, cancellationToken);
         instance.Variables.Appliquer(donnees);
         await QuitterAttenteAsync(appel, instance, attente, TransitionInterruption);
         await PoursuivreAsync(appel, instance, attente.Interruption ?? attente.Suivant!);
@@ -300,7 +311,7 @@ public sealed class MoteurSentier : IMoteurSentier
                     instance.RefTache = await _bassin.CreerTacheAsync(
                         new DemandeTache(interactif.CodeTache, interactif.CodeRole, instance.Id, tete.Id, instance.IdAffaire,
                             instance.CleCorrelation, instance.CleDefinition, noeud.Id, appel.Acteur,
-                            tete.ActeurDemarrage, appel.Assigner), appel.Ct);
+                            tete.ActeurDemarrage, await AssigneAsync(appel, instance, tete, interactif)), appel.Ct);
                     instance.DateEcheance = interactif.Escalade?.Calculer(_depot.Maintenant, instance.Variables, noeud.Id);
                     await AttendreAsync(appel, instance, TypeAttente.Tache);
                     return;
@@ -353,6 +364,25 @@ public sealed class MoteurSentier : IMoteurSentier
             instance = parent;
             await AvancerAsync(appel, instance, suite);
         }
+    }
+
+    /// <summary>
+    /// Logon à qui assigner la tâche du nœud : l'acteur si l'appel le demande (démarrage ou interruption avec
+    /// assignation), sinon celui que désigne la règle du nœud ; nul pour la file du rôle.
+    /// </summary>
+    private async Task<string?> AssigneAsync(Appel appel, Instance instance, Instance tete, NoeudInteractif noeud)
+    {
+        if (appel.Assigner) return appel.Acteur;
+        var logon = noeud.Assignation?.Type switch
+        {
+            Assignation.Sorte.Acteur => appel.Acteur,
+            Assignation.Sorte.Createur => tete.ActeurDemarrage,
+            Assignation.Sorte.Variable => instance.Variables.Lire(noeud.Assignation.LogonVariable!),
+            Assignation.Sorte.CompleteurDe => await _depot.DernierCompleteurAsync(
+                instance.CleCorrelation, instance.CleDefinition, noeud.Assignation.Noeud!, appel.Ct),
+            _ => null,
+        };
+        return string.IsNullOrWhiteSpace(logon) ? null : logon;
     }
 
     /// <summary>Instance de tête du processus (identifiant et logon de création), même pour une tâche d'un sous-processus.</summary>

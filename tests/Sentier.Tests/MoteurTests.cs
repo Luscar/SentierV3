@@ -20,7 +20,7 @@ public class MoteurTests
         Assert.Equal(101, etat.RefTache);
         Assert.Equal(["valider:42:alice", "avis:AVIS_RECEPTION:fr", "valider:42:alice", "avant-verification"], banc.Journal.Lignes);
         var tache = Assert.Single(banc.Bassin.Creees);
-        Assert.True(tache.AssignerAActeur);
+        Assert.Equal("alice", tache.AssignerA);
         Assert.Equal(42, tache.IdAffaire);
         Assert.Equal("VERIF", tache.CodeTache);
         Assert.Equal("VERIFICATEUR", tache.CodeRole);
@@ -39,7 +39,7 @@ public class MoteurTests
         Assert.NotEqual(etat.IdInstance, etat.IdInstanceActive);
         Assert.Equal("COMPTA", etat.CodeTache);
         Assert.Equal("apres-verification", banc.Journal.Lignes[^1]);
-        Assert.False(banc.Bassin.Creees[^1].AssignerAActeur);
+        Assert.Null(banc.Bassin.Creees[^1].AssignerA);
         // Tâche d'un sous-processus : l'acteur est celui de la complétion, l'acteur de création celui du processus de tête.
         Assert.Equal("COMPTABLE", banc.Bassin.Creees[^1].CodeRole);
         Assert.Equal("bob", banc.Bassin.Creees[^1].Acteur);

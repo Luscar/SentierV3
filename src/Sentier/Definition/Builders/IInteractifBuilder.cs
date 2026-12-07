@@ -16,4 +16,10 @@ public interface IInteractifBuilder
 
     /// <summary>Escalade à la date portée par une variable, qui doit avoir été écrite avant l'arrivée sur le nœud.</summary>
     IInteractifBuilder Echeance(Variable<DateTime> date, string noeud);
+
+    /// <summary>
+    /// Règle d'assignation de la tâche : le logon désigné est transmis au bassin. Sans règle, ou quand la règle ne
+    /// désigne personne, la tâche va à la file du rôle. Exemple : <c>Assigner(Assignation.CompleteurDe("correction"))</c>.
+    /// </summary>
+    IInteractifBuilder Assigner(Assignation assignation);
 }
