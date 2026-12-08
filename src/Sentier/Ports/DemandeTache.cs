@@ -15,6 +15,12 @@ namespace Sentier;
 /// Vrai si le nœud est déclaré comme tâche de révision (<see cref="IInteractifBuilder.Revision"/>). Indicatif : le bassin
 /// en fait ce qu'il veut (file, affichage, droits).
 /// </param>
+/// <param name="LogonTachePrecedente">
+/// Pour une tâche de révision seulement : le logon du dernier acteur qui a complété une tâche dans le processus
+/// (sous-processus compris), c'est-à-dire celui dont le travail est révisé. Nul pour une tâche qui n'est pas de
+/// révision, ou si aucune tâche n'a encore été complétée. Une sortie par échéance ou par repositionnement n'est pas
+/// une complétion. Lu dans l'historique.
+/// </param>
 public sealed record DemandeTache(
     string CodeTache,
     string CodeRole,
@@ -27,4 +33,5 @@ public sealed record DemandeTache(
     string Acteur,
     string ActeurCreation,
     string? AssignerA,
-    bool Revision);
+    bool Revision,
+    string? LogonTachePrecedente);

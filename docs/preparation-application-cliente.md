@@ -85,9 +85,9 @@ public class BassinTaches(IServiceTaches taches) : IBassinTaches
 ```
 
 - `CreerTacheAsync` retourne l'identifiant de la tâche dans le bassin. Le moteur le conserve ; l'application le repasse à `CompleterTacheAsync` quand la tâche est terminée.
-- `DemandeTache` porte `CodeTache`, `CodeRole`, `IdInstance`, `IdProcessus`, `IdAffaire`, `CleCorrelation`, `CleDefinition`, `Noeud`, `Acteur`, `ActeurCreation`, `AssignerA` et `Revision`.
+- `DemandeTache` porte `CodeTache`, `CodeRole`, `IdInstance`, `IdProcessus`, `IdAffaire`, `CleCorrelation`, `CleDefinition`, `Noeud`, `Acteur`, `ActeurCreation`, `AssignerA`, `Revision` et `LogonTachePrecedente`.
 - `AssignerA` est le logon à qui assigner la tâche, ou `null` pour la file du rôle : l'acteur de l'appel si l'appel le demande (démarrage ou interruption avec assignation), sinon celui que désigne la règle `Assigner` du nœud.
-- `Revision` vaut `true` quand le nœud est déclaré comme tâche de révision (`Revision()` sur le nœud interactif).
+- `Revision` vaut `true` quand le nœud est déclaré comme tâche de révision (`Revision()` sur le nœud interactif). Pour une telle tâche, `LogonTachePrecedente` est le logon de celui qui a complété la tâche précédente dans le processus (`null` sinon) ; il exige `HistoriqueActif`.
 - `IdProcessus` est l'identifiant de l'instance de tête (le numéro de processus retourné au démarrage), même pour une tâche d'un sous-processus ; `IdInstance` est l'instance qui porte la tâche.
 - `Acteur` est l'acteur de l'appel en cours. `ActeurCreation` est celui qui a démarré le processus de tête, même pour une tâche d'un sous-processus.
 - `AnnulerTacheAsync` est appelé quand une instance arrêtée sur une tâche est annulée.

@@ -25,7 +25,8 @@ public interface IInteractifBuilder
 
     /// <summary>
     /// Déclare la tâche comme tâche de révision : <see cref="DemandeTache.Revision"/> vaut vrai pour chaque tâche créée
-    /// sur ce nœud. Sans cet appel, il vaut faux.
+    /// sur ce nœud, et <see cref="DemandeTache.LogonTachePrecedente"/> porte le logon de celui qui a complété la tâche
+    /// précédente. Sans cet appel, il vaut faux. Lu dans l'historique : exige <see cref="OptionsSentier.HistoriqueActif"/>.
     /// </summary>
     IInteractifBuilder Revision();
 }

@@ -48,6 +48,12 @@ public sealed class MoteurSentier : IMoteurSentier
             if (noeuds.Length > 0)
                 throw new SentierException(
                     $"L'assignation au compléteur d'un nœud lit l'historique, qui est désactivé (OptionsSentier.HistoriqueActif) : {string.Join(", ", noeuds)}.");
+            var revisions = registre.Definitions
+                .SelectMany(d => d.ListeNoeuds.OfType<NoeudInteractif>().Where(n => n.Revision).Select(n => $"{d.Cle}.{n.Id}"))
+                .ToArray();
+            if (revisions.Length > 0)
+                throw new SentierException(
+                    $"Une tâche de révision lit le logon de la tâche précédente dans l'historique, qui est désactivé (OptionsSentier.HistoriqueActif) : {string.Join(", ", revisions)}.");
         }
         _depot = new Depot(bd, new NomsSentier(options), horloge ?? TimeProvider.System);
     }
@@ -312,7 +318,8 @@ public sealed class MoteurSentier : IMoteurSentier
                         new DemandeTache(interactif.CodeTache, interactif.CodeRole, instance.Id, tete.Id, instance.IdAffaire,
                             instance.CleCorrelation, instance.CleDefinition, noeud.Id, appel.Acteur,
                             tete.ActeurDemarrage, await AssigneAsync(appel, instance, tete, interactif),
-                            interactif.Revision), appel.Ct);
+                            interactif.Revision,
+                            interactif.Revision ? await LogonTachePrecedenteAsync(appel, instance) : null), appel.Ct);
                     instance.DateEcheance = interactif.Escalade?.Calculer(_depot.Maintenant, instance.Variables, noeud.Id);
                     await AttendreAsync(appel, instance, TypeAttente.Tache);
                     return;
@@ -384,6 +391,24 @@ public sealed class MoteurSentier : IMoteurSentier
             _ => null,
         };
         return string.IsNullOrWhiteSpace(logon) ? null : logon;
+    }
+
+    /// <summary>
+    /// Dernier acteur qui a complété une tâche dans l'arbre du processus : la dernière sortie d'un nœud interactif qui
+    /// n'est ni une échéance ni un repositionnement. Un nœud qui n'existe plus dans sa définition est ignoré.
+    /// </summary>
+    private async Task<string?> LogonTachePrecedenteAsync(Appel appel, Instance instance)
+    {
+        var historique = await _depot.HistoriqueAsync(instance.CleCorrelation, appel.Ct);
+        for (var i = historique.Count - 1; i >= 0; i--)
+        {
+            var ligne = historique[i];
+            if (ligne.Evenement != "SORTIE" || ligne.Transition is TransitionEcheance or TransitionRepositionnement) continue;
+            if (string.IsNullOrWhiteSpace(ligne.Acteur)) continue;
+            var definition = _registre.Trouver(ligne.CleDefinition);
+            if (definition?.Resoudre(ligne.Noeud) is { } id && definition.Noeud(id) is NoeudInteractif) return ligne.Acteur;
+        }
+        return null;
     }
 
     /// <summary>Instance de tête du processus (identifiant et logon de création), même pour une tâche d'un sous-processus.</summary>

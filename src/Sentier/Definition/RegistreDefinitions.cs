@@ -26,6 +26,8 @@ public sealed class RegistreDefinitions
 
     public IReadOnlyCollection<DefinitionProcessus> Definitions => _definitions.Values;
 
+    internal DefinitionProcessus? Trouver(string cle) => _definitions.GetValueOrDefault(cle);
+
     public DefinitionProcessus Obtenir(string cle)
         => _definitions.TryGetValue(cle, out var definition) ? definition : throw new DefinitionInconnueException(cle);
 }
