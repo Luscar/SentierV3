@@ -66,6 +66,8 @@ Avec ces options, les objets créés sont :
 
 Les scripts créent aussi un index unique, `IX_01_AT_INSTC_PROCS_TAXE`, qui garantit une seule instance de tête par clé de corrélation. Les sous-processus partagent la clé de leur tête et en sont exclus.
 
+Le script Oracle correspondant est prêt à passer dans [sql/oracle/creation.sql](sql/oracle/creation.sql), et la montée de version d'une base antérieure dans [sql/oracle/montee-version.sql](sql/oracle/montee-version.sql).
+
 Le préfixe et le suffixe doivent être les mêmes dans les scripts et dans l'enregistrement du moteur (section 2.5).
 
 ### 2.3 Fournir l'accès aux données
