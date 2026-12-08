@@ -291,7 +291,7 @@ foreach (var script in SchemaSentier.Creation(DialecteSentier.Oracle, options))
 
 Objets créés : `AT_INSTC_PROCS_TAXE`, `AT_HIST_INSTC_PROCS_TAXE`, et les séquences `AT_NO_SEQ_INSTC_PROCS_TAXE` et `AT_NO_SEQ_HIST_INSTC_PROCS_TAXE`. La table d'historique est créée même si `HistoriqueActif` est à `false`.
 
-Une base créée avec une version antérieure doit recevoir la colonne `CLE_GROUP_CORREL_SIGNL` (texte de 200, nulle) et son index sur la table des instances, ainsi que l'index unique `IX_01_…` sur la clé de corrélation des instances de tête. La création de cet index échoue si la table contient déjà deux têtes de même clé.
+Une base créée avec une version antérieure doit recevoir la colonne `CLE_GROUP_CORREL_SIGNL` (texte de 200, nulle) et son index sur la table des instances, ainsi que l'index unique `IX_01_…` sur la clé de corrélation des instances de tête. La création de cet index échoue si la table contient déjà deux têtes de même clé. Scripts prêts à l'emploi, pour ces options : [sql/oracle/creation.sql](sql/oracle/creation.sql) et [sql/oracle/montee-version.sql](sql/oracle/montee-version.sql).
 
 **Transaction.** Le moteur n'en gère aucune. Chaque appel se fait dans un `TransactionScope` ouvert par l'appelant, avec le flux asynchrone activé :
 
