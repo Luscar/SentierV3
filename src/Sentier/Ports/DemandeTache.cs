@@ -11,6 +11,16 @@ namespace Sentier;
 /// Logon à qui assigner la tâche ; nul, la tâche va à la file du rôle. Vient de l'option de l'appel (démarrage ou
 /// interruption avec assignation : l'acteur de l'appel), sinon de la règle d'assignation du nœud. Le bassin reste maître de l'assignation.
 /// </param>
+/// <param name="Revision">
+/// Vrai si le nœud est déclaré comme tâche de révision (<see cref="IInteractifBuilder.Revision"/>). Indicatif : le bassin
+/// en fait ce qu'il veut (file, affichage, droits).
+/// </param>
+/// <param name="LogonTachePrecedente">
+/// Pour une tâche de révision seulement : le logon du dernier acteur qui a complété une tâche dans le processus
+/// (sous-processus compris), c'est-à-dire celui dont le travail est révisé. Nul pour une tâche qui n'est pas de
+/// révision, ou si aucune tâche n'a encore été complétée. Une sortie par échéance ou par repositionnement n'est pas
+/// une complétion. Lu dans l'historique.
+/// </param>
 public sealed record DemandeTache(
     string CodeTache,
     string CodeRole,
@@ -22,4 +32,6 @@ public sealed record DemandeTache(
     string Noeud,
     string Acteur,
     string ActeurCreation,
-    string? AssignerA);
+    string? AssignerA,
+    bool Revision,
+    string? LogonTachePrecedente);

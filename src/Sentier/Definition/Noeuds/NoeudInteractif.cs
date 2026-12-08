@@ -10,6 +10,7 @@ internal sealed class NoeudInteractif(string id, string codeTache, string codeRo
     public Dictionary<string, string> Transitions { get; } = new(StringComparer.Ordinal);
     public Escalade? Escalade { get; set; }
     public Assignation? Assignation { get; set; }
+    public bool Revision { get; set; }
     public override Escalade? EscaladeDuNoeud => Escalade;
 
     public override TypeAttente? Attente => TypeAttente.Tache;

@@ -154,6 +154,7 @@
 - **N-6** **Transitions nommées** : l'appelant choisit une transition par son nom en complétant la tâche ; il ne désigne jamais un nœud. Sans transition, l'instance va au nœud suivant. Une transition non déclarée est une erreur.
 - **N-7** **Escalade** facultative (voir 6.6).
 - **N-7a** **Règle d'assignation** facultative, qui désigne le logon transmis au bassin : le dernier acteur ayant complété la tâche d'un nœud interactif donné (même processus, même définition ; une sortie par échéance ou repositionnement n'est pas une complétion ; exige l'historique), l'acteur de l'appel, l'acteur de création du processus, ou le logon porté par une variable. Si la règle ne désigne personne, la tâche va à la file du rôle. Exemple : correction → autorisation (refus) → retour en correction, assigné au correcteur.
+- **N-7b** **Indicateur de tâche de révision** facultatif, déclaré sur le nœud et transmis au bassin avec chaque tâche créée sur ce nœud. Sans déclaration, il est faux. Le bassin en fait l'usage qu'il veut (file, affichage, droits). Pour une tâche de révision, la demande porte aussi le **logon de la tâche précédente** : le dernier acteur qui a complété une tâche dans le processus, sous-processus compris (une sortie par échéance ou repositionnement n'est pas une complétion ; exige l'historique). Ce n'est pas toujours l'acteur de l'appel : un signal ou une échéance peut s'intercaler entre les deux tâches.
 
 ### 6.3 Attente de signal
 
@@ -434,7 +435,7 @@ Entier long sur 19 chiffres pour les identifiants et références ; entier sur 1
 
 Précisions :
 
-- **ABS-1** La demande de création de tâche porte : code de tâche, code de rôle, instance, identifiant d'affaires, clé de corrélation, définition, nœud, acteur de l'appel, acteur de création du processus (celui de l'instance de tête), logon à qui assigner la tâche (option de l'appel, sinon règle du nœud ; vide pour la file du rôle). Le bassin reste propriétaire de l'assignation, des files et de l'affichage.
+- **ABS-1** La demande de création de tâche porte : code de tâche, code de rôle, instance, identifiant d'affaires, clé de corrélation, définition, nœud, acteur de l'appel, acteur de création du processus (celui de l'instance de tête), logon à qui assigner la tâche (option de l'appel, sinon règle du nœud ; vide pour la file du rôle), indicateur de tâche de révision et, pour une révision, logon de la tâche précédente. Le bassin reste propriétaire de l'assignation, des files et de l'affichage.
 - **ABS-2** Les écouteurs de fin reçoivent **toutes** les fins, sous-processus compris, avec : instance, instance parente (donc l'indicateur « sous-processus »), définition, identifiant d'affaires, clé de corrélation, statut (terminée ou annulée), nom de la fin, acteur. Zéro, un ou plusieurs écouteurs.
 - **ABS-3** **Module Autofac** : l'enregistrement tient en une ligne (options et assemblies à balayer), plus les deux adaptateurs obligatoires. Le module :
   - découvre par balayage les définitions (singletons), les commandes et requêtes (sous leur propre type, une instance par résolution) et les écouteurs (par scope) ; toutes classes concrètes, publiques ou non, imbriquées comprises ; un filtre facultatif restreint le balayage ;

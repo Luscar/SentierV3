@@ -114,6 +114,8 @@ public class BassinTaches(IServiceTaches taches) : IBassinTaches
 - `IdProcessus` est l'identifiant de l'instance de tête, c'est-à-dire le numéro de processus retourné au démarrage. Dans un sous-processus, il diffère de `IdInstance`, qui désigne l'instance enfant portant la tâche.
 - `ActeurCreation` est l'acteur qui a démarré le processus (`LOGON_CREA` de l'instance de tête). Dans un sous-processus, c'est toujours celui du processus de tête.
 - `AssignerA` est le logon à qui assigner la tâche, ou `null` pour la file du rôle. Il vient de l'option de l'appel (`AssignerPremiereTache` au démarrage, `assignerProchaineTache` à l'interruption : l'acteur de l'appel), sinon de la règle `Assigner` du nœud (section 3.3). L'assignation reste la décision du bassin.
+- `Revision` vaut `true` si le nœud est déclaré comme tâche de révision (`Revision()`, section 3.3), sinon `false`.
+- `LogonTachePrecedente`, pour une tâche de révision seulement, est le logon du dernier acteur qui a complété une tâche dans le processus (sous-processus compris) : celui dont le travail est révisé. Il vaut `null` pour une tâche qui n'est pas de révision, ou si aucune tâche n'a encore été complétée. Il diffère d'`Acteur` quand un signal ou une échéance s'intercale entre les deux tâches.
 - `AnnulerTacheAsync` est appelé quand une instance arrêtée sur une tâche est annulée.
 
 ### 2.5 Enregistrer le moteur
@@ -279,6 +281,7 @@ p.AttenteTemps<DateLimiteContestation>("delai-contestation",
 - `Sur(transition, noeud)` déclare une transition nommée. À la complétion, l'appelant choisit une transition ; sans transition, l'instance va au nœud suivant.
 - `Echeance(duree, noeud)` ou `Echeance(variableDate, noeud)` déclare une escalade (voir plus bas).
 - `Assigner(assignation)` déclare à qui assigner la tâche (voir plus bas).
+- `Revision()` déclare la tâche comme tâche de révision : `DemandeTache.Revision` vaut `true` pour chaque tâche créée sur ce nœud, à chaque passage, et `DemandeTache.LogonTachePrecedente` porte le logon de celui qui a complété la tâche précédente. Sans cet appel, il vaut `false`. Le logon est lu dans l'historique : `Revision()` exige `HistoriqueActif`, sinon la construction du moteur lève une `SentierException`. Une sortie par échéance ou par repositionnement n'est pas une complétion.
 
 **Assignation d'une tâche.** Sans règle, la tâche va à la file du rôle. `Assigner` désigne un logon, transmis au bassin dans `DemandeTache.AssignerA` :
 
