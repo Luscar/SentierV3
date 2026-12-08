@@ -290,6 +290,12 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
             else noeud.Assignation = assignation;
             return this;
         }
+
+        public IInteractifBuilder Revision()
+        {
+            noeud.Revision = true;
+            return this;
+        }
     }
 
     private sealed class AttenteSignalBuilder(NoeudAttenteSignal noeud, List<string> erreurs) : IAttenteSignalBuilder

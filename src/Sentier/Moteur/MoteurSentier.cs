@@ -311,7 +311,8 @@ public sealed class MoteurSentier : IMoteurSentier
                     instance.RefTache = await _bassin.CreerTacheAsync(
                         new DemandeTache(interactif.CodeTache, interactif.CodeRole, instance.Id, tete.Id, instance.IdAffaire,
                             instance.CleCorrelation, instance.CleDefinition, noeud.Id, appel.Acteur,
-                            tete.ActeurDemarrage, await AssigneAsync(appel, instance, tete, interactif)), appel.Ct);
+                            tete.ActeurDemarrage, await AssigneAsync(appel, instance, tete, interactif),
+                            interactif.Revision), appel.Ct);
                     instance.DateEcheance = interactif.Escalade?.Calculer(_depot.Maintenant, instance.Variables, noeud.Id);
                     await AttendreAsync(appel, instance, TypeAttente.Tache);
                     return;
