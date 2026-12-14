@@ -12,7 +12,7 @@ internal sealed class NoeudAttenteSignal(string id) : Noeud(id)
     /// <summary>Groupe de corrélation auquel l'instance s'abonne en arrivant sur le nœud ; nul sans abonnement.</summary>
     public Func<Variables, string?>? Groupe { get; set; }
 
-    public override TypeAttente? Attente => TypeAttente.Signal;
+    public override TypeAttente? Attente => TypeAttente.SIGNAL;
 
     public override IEnumerable<string> Cibles
         => base.Cibles.Concat(Signaux.Values.OfType<string>()).Concat(Transitions.Values)

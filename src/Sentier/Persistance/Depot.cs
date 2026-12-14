@@ -93,7 +93,7 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
     /// <summary>Instances en cours de l'arbre, de la plus récente (la feuille) à la tête.</summary>
     public async Task<List<Instance>> ChargerEnCoursAsync(string cleCorrelation, CancellationToken ct)
         => Vers(await bd.QueryAsync<LigneInstance>(
-            $"{Selection} WHERE CLE_CORREL = :CleCorrelation AND TE_SEQ_INSTC_PROCS = '{StatutInstance.EnCours.Code}' ORDER BY NO_SEQ_INSTC_PROCS DESC",
+            $"{Selection} WHERE CLE_CORREL = :CleCorrelation AND TE_SEQ_INSTC_PROCS = '{StatutInstance.EN_COURS.Code}' ORDER BY NO_SEQ_INSTC_PROCS DESC",
             new { CleCorrelation = cleCorrelation }, ct));
 
     /// <summary>Toutes les instances de l'arbre, en cours ou non, de la tête aux sous-processus les plus récents.</summary>
@@ -104,27 +104,27 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
 
     public async Task<Instance?> ChargerParTacheAsync(long refTache, CancellationToken ct)
         => Vers(await bd.QuerySingleOrDefaultAsync<LigneInstance>(
-            $"{Selection} WHERE REF_TACHE = :RefTache AND TE_SEQ_INSTC_PROCS = '{StatutInstance.EnCours.Code}' AND TYP_ATTEN = '{TypeAttente.Tache.Code}'",
+            $"{Selection} WHERE REF_TACHE = :RefTache AND TE_SEQ_INSTC_PROCS = '{StatutInstance.EN_COURS.Code}' AND TYP_ATTEN = '{TypeAttente.TACHE.Code}'",
             new { RefTache = refTache }, ct));
 
     public async Task<List<Instance>> EnAttenteSignalAsync(string? cleDefinition, CancellationToken ct)
         => Vers(cleDefinition is null
             ? await bd.QueryAsync<LigneInstance>(
-                $"{Selection} WHERE TE_SEQ_INSTC_PROCS = '{StatutInstance.EnCours.Code}' AND TYP_ATTEN = '{TypeAttente.Signal.Code}' ORDER BY NO_SEQ_INSTC_PROCS", null, ct)
+                $"{Selection} WHERE TE_SEQ_INSTC_PROCS = '{StatutInstance.EN_COURS.Code}' AND TYP_ATTEN = '{TypeAttente.SIGNAL.Code}' ORDER BY NO_SEQ_INSTC_PROCS", null, ct)
             : await bd.QueryAsync<LigneInstance>(
-                $"{Selection} WHERE TE_SEQ_INSTC_PROCS = '{StatutInstance.EnCours.Code}' AND TYP_ATTEN = '{TypeAttente.Signal.Code}' AND CLE_DEFIN = :CleDefinition ORDER BY NO_SEQ_INSTC_PROCS",
+                $"{Selection} WHERE TE_SEQ_INSTC_PROCS = '{StatutInstance.EN_COURS.Code}' AND TYP_ATTEN = '{TypeAttente.SIGNAL.Code}' AND CLE_DEFIN = :CleDefinition ORDER BY NO_SEQ_INSTC_PROCS",
                 new { CleDefinition = cleDefinition }, ct));
 
     /// <summary>Instances abonnées au groupe de corrélation : seules celles-là sont lues.</summary>
     public async Task<List<Instance>> AbonneesAuGroupeAsync(string groupe, CancellationToken ct)
         => Vers(await bd.QueryAsync<LigneInstance>(
-            $"{Selection} WHERE CLE_GROUP_CORREL_SIGNL = :GroupeSignal AND TE_SEQ_INSTC_PROCS = '{StatutInstance.EnCours.Code}' AND TYP_ATTEN = '{TypeAttente.Signal.Code}' ORDER BY NO_SEQ_INSTC_PROCS",
+            $"{Selection} WHERE CLE_GROUP_CORREL_SIGNL = :GroupeSignal AND TE_SEQ_INSTC_PROCS = '{StatutInstance.EN_COURS.Code}' AND TYP_ATTEN = '{TypeAttente.SIGNAL.Code}' ORDER BY NO_SEQ_INSTC_PROCS",
             new { GroupeSignal = groupe }, ct));
 
     /// <summary>Attentes de temps et escalades dues. Le filtre sur le type d'attente suit l'index (TE_SEQ_INSTC_PROCS, TYP_ATTEN, DAT_ECHNC).</summary>
     public async Task<List<Instance>> EcheancesDuesAsync(DateTime instant, CancellationToken ct)
         => Vers(await bd.QueryAsync<LigneInstance>(
-            $"{Selection} WHERE TE_SEQ_INSTC_PROCS = '{StatutInstance.EnCours.Code}' AND TYP_ATTEN IN ('{TypeAttente.Temps.Code}', '{TypeAttente.Tache.Code}', '{TypeAttente.Signal.Code}') AND DAT_ECHNC <= :Instant ORDER BY DAT_ECHNC",
+            $"{Selection} WHERE TE_SEQ_INSTC_PROCS = '{StatutInstance.EN_COURS.Code}' AND TYP_ATTEN IN ('{TypeAttente.TEMPS.Code}', '{TypeAttente.TACHE.Code}', '{TypeAttente.SIGNAL.Code}') AND DAT_ECHNC <= :Instant ORDER BY DAT_ECHNC",
             new { Instant = instant }, ct));
 
     /// <summary>Points d'arrêt distincts des instances en cours : quelques lignes, sans les variables.</summary>
@@ -132,13 +132,13 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
         => (await bd.QueryAsync<LigneArret>($"""
             SELECT DISTINCT CLE_DEFIN AS CleDefinition, ID_NOEUD_COUR AS NoeudCourant, TYP_ATTEN AS TypeAttente
               FROM {noms.TableInstance}
-             WHERE TE_SEQ_INSTC_PROCS = '{StatutInstance.EnCours.Code}'
+             WHERE TE_SEQ_INSTC_PROCS = '{StatutInstance.EN_COURS.Code}'
              ORDER BY CLE_DEFIN, ID_NOEUD_COUR, TYP_ATTEN
             """, null, ct)).ToList();
 
     public async Task<List<Instance>> ArretesSurAsync(LigneArret arret, CancellationToken ct)
         => Vers(await bd.QueryAsync<LigneInstance>(
-            $"{Selection} WHERE TE_SEQ_INSTC_PROCS = '{StatutInstance.EnCours.Code}' AND CLE_DEFIN = :CleDefinition AND ID_NOEUD_COUR = :NoeudCourant AND {FiltreAttente(arret)} ORDER BY NO_SEQ_INSTC_PROCS",
+            $"{Selection} WHERE TE_SEQ_INSTC_PROCS = '{StatutInstance.EN_COURS.Code}' AND CLE_DEFIN = :CleDefinition AND ID_NOEUD_COUR = :NoeudCourant AND {FiltreAttente(arret)} ORDER BY NO_SEQ_INSTC_PROCS",
             new { arret.CleDefinition, arret.NoeudCourant, arret.TypeAttente }, ct));
 
     /// <summary>Replace sur un nouveau nœud toutes les instances en cours d'un point d'arrêt ; retourne leur nombre.</summary>
@@ -146,7 +146,7 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
         => bd.ExecuteNonQueryAsync($"""
             UPDATE {noms.TableInstance}
                SET ID_NOEUD_COUR = :NouveauNoeud, NO_VERSI = NO_VERSI + 1, DH_MODIF = :DateModification
-             WHERE TE_SEQ_INSTC_PROCS = '{StatutInstance.EnCours.Code}' AND CLE_DEFIN = :CleDefinition AND ID_NOEUD_COUR = :NoeudCourant AND {FiltreAttente(arret)}
+             WHERE TE_SEQ_INSTC_PROCS = '{StatutInstance.EN_COURS.Code}' AND CLE_DEFIN = :CleDefinition AND ID_NOEUD_COUR = :NoeudCourant AND {FiltreAttente(arret)}
             """,
             new { NouveauNoeud = nouveauNoeud, DateModification = Maintenant, arret.CleDefinition, arret.NoeudCourant, arret.TypeAttente }, ct);
 

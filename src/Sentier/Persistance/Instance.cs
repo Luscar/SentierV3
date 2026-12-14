@@ -10,7 +10,7 @@ internal sealed class Instance
     public required string CleDefinition { get; init; }
     public long? IdParent { get; init; }
     public required string NoeudCourant { get; set; }
-    public StatutInstance Statut { get; set; } = StatutInstance.EnCours;
+    public StatutInstance Statut { get; set; } = StatutInstance.EN_COURS;
     public string? NomFin { get; set; }
     public TypeAttente? Attente { get; set; }
     public long? RefTache { get; set; }
@@ -22,7 +22,7 @@ internal sealed class Instance
     public DateTime DateDemarrage { get; init; }
     public DateTime? DateFin { get; set; }
 
-    public bool EnCours => Statut == StatutInstance.EnCours;
+    public bool EnCours => Statut == StatutInstance.EN_COURS;
 
     public void CesserAttente()
     {

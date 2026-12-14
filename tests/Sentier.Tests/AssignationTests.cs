@@ -61,7 +61,7 @@ public class AssignationTests
 
         var etat = await moteur.DemarrerAsync(new DemandeDemarrage("Regles", 1, "g", "alice")
         {
-            Donnees = new Donnees().Avec(Regles.Responsable, "zoe"),
+            Donnees = new Donnees().Avec(Regles.RESPONSABLE, "zoe"),
         });
         Assert.Equal("par-acteur", etat.NoeudCourant);
         Assert.Equal("alice", banc.Bassin.Creees[^1].AssignerA);
@@ -131,13 +131,13 @@ public class AssignationTests
 
     private sealed class Regles : IDefinitionProcessus
     {
-        public static readonly Variable<string> Responsable = Variable.Texte("responsable");
+        public static readonly Variable<string> RESPONSABLE = Variable.Texte("responsable");
         public string Cle => "Regles";
 
         public void Definir(IProcessusBuilder p) => p
             .Interactif("par-acteur", "A", "ROLE", t => t.Assigner(Assignation.Acteur))
             .Interactif("par-createur", "B", "ROLE", t => t.Assigner(Assignation.Createur))
-            .Interactif("par-variable", "C", "ROLE", t => t.Assigner(Assignation.Variable(Responsable)))
+            .Interactif("par-variable", "C", "ROLE", t => t.Assigner(Assignation.Variable(RESPONSABLE)))
             .Fin("fin");
     }
 

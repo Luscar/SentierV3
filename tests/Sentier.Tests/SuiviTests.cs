@@ -3,7 +3,7 @@ namespace Sentier.Tests;
 
 public class SuiviTests
 {
-    private static readonly IDefinitionProcessus[] sousProcessus = [new Identification(), new Comptabilisation()];
+    private static readonly IDefinitionProcessus[] SOUS_PROCESSUS = [new Identification(), new Comptabilisation()];
 
     [Fact]
     public async Task Verification_des_instances()
@@ -13,13 +13,13 @@ public class SuiviTests
         Assert.Empty(await banc.CreerSuivi().VerifierInstancesAsync());
 
         // Nœud renommé sans correspondance.
-        var orpheline = Assert.Single(await banc.CreerSuivi([new MoteurTests.Renommee(false), .. sousProcessus]).VerifierInstancesAsync());
+        var orpheline = Assert.Single(await banc.CreerSuivi([new MoteurTests.Renommee(false), .. SOUS_PROCESSUS]).VerifierInstancesAsync());
         Assert.Equal("verification", orpheline.Noeud);
         Assert.Equal("cle-1", orpheline.CleCorrelation);
         Assert.Contains("n'a pas de correspondance", orpheline.Raison);
 
         // Correspondance vers un nœud d'une autre nature : la tâche attendue ne pourrait plus être complétée.
-        orpheline = Assert.Single(await banc.CreerSuivi([new AutreNature(), .. sousProcessus]).VerifierInstancesAsync());
+        orpheline = Assert.Single(await banc.CreerSuivi([new AutreNature(), .. SOUS_PROCESSUS]).VerifierInstancesAsync());
         Assert.Contains("« Tâche »", orpheline.Raison);
         Assert.Contains("« Signal »", orpheline.Raison);
 
@@ -27,7 +27,7 @@ public class SuiviTests
         orpheline = Assert.Single(await banc.CreerSuivi(new Identification()).VerifierInstancesAsync());
         Assert.Contains("« DeclOrign » n'existe plus", orpheline.Raison);
 
-        Assert.Empty(await banc.CreerSuivi([new MoteurTests.Renommee(true), .. sousProcessus]).VerifierInstancesAsync());
+        Assert.Empty(await banc.CreerSuivi([new MoteurTests.Renommee(true), .. SOUS_PROCESSUS]).VerifierInstancesAsync());
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class SuiviTests
         await banc.Moteur.DemarrerAsync(banc.Demande("c", 10m)); // arrêtée dans le sous-processus : rien à migrer
 
         // Les orphelines ne sont pas touchées.
-        var resultat = await banc.CreerSuivi([new MoteurTests.Renommee(false), .. sousProcessus]).MigrerInstancesAsync();
+        var resultat = await banc.CreerSuivi([new MoteurTests.Renommee(false), .. SOUS_PROCESSUS]).MigrerInstancesAsync();
         Assert.Empty(resultat.Migrations);
         Assert.Equal(3, resultat.Orphelines.Count); // a, b, et la tête de c arrêtée sur un nœud retiré
 
@@ -54,10 +54,10 @@ public class SuiviTests
         Assert.Equal(["controle", "controle"], noeuds);
         var sansCorrespondance = banc.CreerMoteur(new MoteurTests.Renommee(false), new Identification(), new Comptabilisation());
         var suite = await sansCorrespondance.CompleterTacheAsync(a.RefTache!.Value, "bob");
-        Assert.Equal(StatutInstance.Terminee, suite.Statut);
+        Assert.Equal(StatutInstance.TERMINEE, suite.Statut);
 
         // Relancer la migration ne fait plus rien.
-        resultat = await banc.CreerSuivi([new MoteurTests.Renommee(true), .. sousProcessus]).MigrerInstancesAsync();
+        resultat = await banc.CreerSuivi([new MoteurTests.Renommee(true), .. SOUS_PROCESSUS]).MigrerInstancesAsync();
         Assert.Empty(resultat.Migrations);
     }
 
@@ -119,7 +119,7 @@ public class SuiviTests
     {
         using var banc = new Banc();
         banc.Options.UrlMermaid = "https://intranet.exemple/mermaid.mjs";
-        var suivi = banc.CreerSuivi([new MoteurTests.Renommee(true), .. sousProcessus]);
+        var suivi = banc.CreerSuivi([new MoteurTests.Renommee(true), .. SOUS_PROCESSUS]);
 
         var page = suivi.PageDefinition("DeclOrign");
         Assert.StartsWith("<!doctype html>", page);
@@ -157,7 +157,7 @@ public class SuiviTests
         // Vers un point d'attente plus loin : la tâche ouverte est annulée, sans action « après ».
         etat = await suivi.RepositionnerAsync("cle-1", "attente-paiement", "support");
         Assert.Equal("attente-paiement", etat.NoeudCourant);
-        Assert.Equal(TypeAttente.Signal, etat.TypeAttente);
+        Assert.Equal(TypeAttente.SIGNAL, etat.TypeAttente);
         Assert.Null(etat.RefTache);
         Assert.Equal([tache], banc.Bassin.Annulees);
         Assert.Empty(banc.Journal.Lignes);
@@ -165,7 +165,7 @@ public class SuiviTests
 
         // Vers un nœud systémique : l'exécution reprend de là, jusqu'au prochain point d'attente.
         etat = await suivi.RepositionnerAsync("cle-1", "valider", "support",
-            new Donnees().Avec(DeclarationOriginale.Montant, 10m)); // variable corrigée : la décision saute la vérification
+            new Donnees().Avec(DeclarationOriginale.MONTANT, 10m)); // variable corrigée : la décision saute la vérification
         Assert.Equal("comptabiliser", etat.NoeudCourant);
         Assert.Equal("Compta", etat.CleDefinitionActive);
         Assert.Equal("valider:42:support", banc.Journal.Lignes[0]);
@@ -187,7 +187,7 @@ public class SuiviTests
         await banc.Moteur.DemarrerAsync(banc.Demande());
 
         // Le nœud « verification » n'existe plus et n'a pas de correspondance : le support replace l'instance.
-        var suivi = banc.CreerSuivi([new MoteurTests.Renommee(false), .. sousProcessus]);
+        var suivi = banc.CreerSuivi([new MoteurTests.Renommee(false), .. SOUS_PROCESSUS]);
         Assert.Single(await suivi.VerifierInstancesAsync());
         var etat = await suivi.RepositionnerAsync("cle-1", "controle", "support");
         Assert.Equal("controle", etat.NoeudCourant);
@@ -234,20 +234,20 @@ public class SuiviTests
 
         var (tete, identif, compta) = (instances[0], instances[1], instances[2]);
         Assert.True(tete.EstTete);
-        Assert.Equal(StatutInstance.EnCours, tete.Statut);
+        Assert.Equal(StatutInstance.EN_COURS, tete.Statut);
         Assert.Equal("comptabilisation", tete.NoeudCourant);
-        Assert.Equal(10m, tete.Variables.Lire(DeclarationOriginale.Montant));
+        Assert.Equal(10m, tete.Variables.Lire(DeclarationOriginale.MONTANT));
         Assert.Equal("alice", tete.ActeurDemarrage);
         Assert.Equal(banc.Horloge.Maintenant.DateTime, tete.DateDemarrage);
 
         Assert.False(identif.EstTete);
-        Assert.Equal(StatutInstance.Terminee, identif.Statut);
+        Assert.Equal(StatutInstance.TERMINEE, identif.Statut);
         Assert.Equal("identifiee", identif.NomFin);
         Assert.NotNull(identif.DateFin);
 
         Assert.True(compta.EnCours);
         Assert.Equal("comptabiliser", compta.NoeudCourant);
-        Assert.Equal(TypeAttente.Tache, compta.TypeAttente);
+        Assert.Equal(TypeAttente.TACHE, compta.TypeAttente);
         Assert.NotNull(compta.RefTache);
 
         // Annulée : l'arbre reste listé, terminé ou annulé.
@@ -255,7 +255,7 @@ public class SuiviTests
         instances = await suivi.ListerInstancesAsync("x");
         Assert.Equal(3, instances.Count);
         Assert.DoesNotContain(instances, i => i.EnCours);
-        Assert.Equal(StatutInstance.Annulee, instances[0].Statut);
+        Assert.Equal(StatutInstance.ANNULEE, instances[0].Statut);
     }
 
     /// <summary>La tâche « verification » est remplacée par une attente de signal : la correspondance ne peut pas s'appliquer.</summary>

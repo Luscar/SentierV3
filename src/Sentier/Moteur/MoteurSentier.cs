@@ -15,7 +15,7 @@ public sealed class MoteurSentier : IMoteurSentier
     /// <summary>Transition consignée dans l'historique quand une attente est quittée par une interruption.</summary>
     public const string TRANSITION_INTERRUPTION = "interruption";
 
-    private static readonly ResultatSollicitation nonTraitee = new(false, null);
+    private static readonly ResultatSollicitation NON_TRAITEE = new(false, null);
 
     private readonly RegistreDefinitions registre;
     private readonly IResolveurSentier resolveur;
@@ -142,9 +142,9 @@ public sealed class MoteurSentier : IMoteurSentier
         string? transition = null, IReadOnlyDictionary<string, object?>? variables = null, string? cleDefinition = null, CancellationToken cancellationToken = default)
     {
         var enCours = await depot.ChargerEnCoursAsync(cleCorrelation, cancellationToken);
-        var feuille = enCours.FirstOrDefault(i => i.Attente == TypeAttente.Signal);
+        var feuille = enCours.FirstOrDefault(i => i.Attente == TypeAttente.SIGNAL);
         return feuille is null
-            ? nonTraitee
+            ? NON_TRAITEE
             : await RecevoirSignalAsync(feuille, signal, acteur, transition, variables, cleDefinition, cancellationToken);
     }
 
@@ -175,8 +175,8 @@ public sealed class MoteurSentier : IMoteurSentier
     private async Task<ResultatSollicitation> RecevoirSignalAsync(Instance instance, string signal, string acteur,
         string? transition, IReadOnlyDictionary<string, object?>? variables, string? cleDefinition, CancellationToken ct)
     {
-        if (cleDefinition is not null && cleDefinition != instance.CleDefinition) return nonTraitee;
-        if (NoeudAttendu(instance) is not NoeudAttenteSignal noeud || !noeud.Signaux.TryGetValue(signal, out var cible)) return nonTraitee;
+        if (cleDefinition is not null && cleDefinition != instance.CleDefinition) return NON_TRAITEE;
+        if (NoeudAttendu(instance) is not NoeudAttenteSignal noeud || !noeud.Signaux.TryGetValue(signal, out var cible)) return NON_TRAITEE;
         if (transition is not null)
             cible = noeud.Transitions.TryGetValue(transition, out var nommee) ? nommee : throw new TransitionInconnueException(noeud.Id, transition);
 
@@ -195,11 +195,11 @@ public sealed class MoteurSentier : IMoteurSentier
     public async Task<ResultatSollicitation> DeclencherEcheanceAsync(long idInstance, string acteur, CancellationToken cancellationToken = default)
     {
         var instance = await depot.ChargerAsync(idInstance, cancellationToken);
-        if (instance is not { EnCours: true, DateEcheance: { } date } || date > depot.Maintenant) return nonTraitee;
+        if (instance is not { EnCours: true, DateEcheance: { } date } || date > depot.Maintenant) return NON_TRAITEE;
 
         var noeud = NoeudAttendu(instance);
         var appel = new Appel(acteur, false, options.NombreMaxEtapes, cancellationToken);
-        if (instance.Attente == TypeAttente.Temps)
+        if (instance.Attente == TypeAttente.TEMPS)
         {
             await QuitterAttenteAsync(appel, instance, noeud, null);
             await PoursuivreAsync(appel, instance, noeud.Suivant!);
@@ -211,7 +211,7 @@ public sealed class MoteurSentier : IMoteurSentier
             // La définition n'a plus d'échéance sur ce nœud : l'instance continue d'attendre, sans échéance.
             instance.DateEcheance = null;
             await depot.MettreAJourAsync(instance, cancellationToken);
-            return nonTraitee;
+            return NON_TRAITEE;
         }
 
         // Escalade : la tâche ouverte est annulée, sans son action « après ».
@@ -225,11 +225,11 @@ public sealed class MoteurSentier : IMoteurSentier
         Donnees? donnees = null, bool assignerProchaineTache = false, CancellationToken cancellationToken = default)
     {
         var instance = (await depot.ChargerEnCoursAsync(cleCorrelation, cancellationToken))
-            .FirstOrDefault(i => i.Attente == TypeAttente.Signal || i.Attente == TypeAttente.Temps);
-        if (instance is null) return nonTraitee;
+            .FirstOrDefault(i => i.Attente == TypeAttente.SIGNAL || i.Attente == TypeAttente.TEMPS);
+        if (instance is null) return NON_TRAITEE;
 
         var attente = NoeudAttendu(instance);
-        if (noeud is not null && noeud != attente.Id) return nonTraitee;
+        if (noeud is not null && noeud != attente.Id) return NON_TRAITEE;
 
         var appel = new Appel(acteur, assignerProchaineTache, options.NombreMaxEtapes, cancellationToken);
         instance.Variables.Appliquer(donnees);
@@ -244,11 +244,11 @@ public sealed class MoteurSentier : IMoteurSentier
         // De la feuille vers la tête : la tâche ouverte est annulée avant ses parents.
         foreach (var instance in await depot.ChargerEnCoursAsync(cleCorrelation, cancellationToken))
         {
-            if (instance.Attente == TypeAttente.Tache && instance.RefTache is { } refTache)
+            if (instance.Attente == TypeAttente.TACHE && instance.RefTache is { } refTache)
                 await bassin.AnnulerTacheAsync(refTache, acteur, cancellationToken);
             await HistoriserAsync(appel, instance, instance.NoeudCourant, "ANNULATION", null);
             instance.CesserAttente();
-            instance.Statut = StatutInstance.Annulee;
+            instance.Statut = StatutInstance.ANNULEE;
             instance.DateFin = depot.Maintenant;
             await depot.MettreAJourAsync(instance, cancellationToken);
             await SignalerFinAsync(instance, acteur, cancellationToken);
@@ -260,10 +260,10 @@ public sealed class MoteurSentier : IMoteurSentier
     {
         var tete = await depot.ChargerTeteAsync(cleCorrelation, cancellationToken);
         if (tete is null) return null;
-        if (!tete.EnCours || tete.Attente != TypeAttente.SousProcessus) return Etat(tete, tete);
+        if (!tete.EnCours || tete.Attente != TypeAttente.SOUS_PROCESSUS) return Etat(tete, tete);
 
         var enCours = await depot.ChargerEnCoursAsync(cleCorrelation, cancellationToken);
-        return Etat(tete, enCours.FirstOrDefault(i => i.Attente != TypeAttente.SousProcessus) ?? tete);
+        return Etat(tete, enCours.FirstOrDefault(i => i.Attente != TypeAttente.SOUS_PROCESSUS) ?? tete);
     }
 
     /// <summary>Opération de support, exposée par <see cref="ISuiviSentier.RepositionnerAsync"/>.</summary>
@@ -271,7 +271,7 @@ public sealed class MoteurSentier : IMoteurSentier
         CancellationToken ct)
     {
         // L'instance active est celle qui porte le nœud en attente : la feuille de l'arbre.
-        var instance = (await depot.ChargerEnCoursAsync(cleCorrelation, ct)).FirstOrDefault(i => i.Attente != TypeAttente.SousProcessus)
+        var instance = (await depot.ChargerEnCoursAsync(cleCorrelation, ct)).FirstOrDefault(i => i.Attente != TypeAttente.SOUS_PROCESSUS)
             ?? throw new SentierException($"Aucune instance en cours pour la clé de corrélation « {cleCorrelation} ».");
         var cible = registre.Obtenir(instance.CleDefinition).Noeud(noeud);
 
@@ -321,7 +321,7 @@ public sealed class MoteurSentier : IMoteurSentier
                             interactif.Revision,
                             interactif.Revision ? await LogonTachePrecedenteAsync(appel, instance) : null), appel.Ct);
                     instance.DateEcheance = interactif.Escalade?.Calculer(depot.Maintenant, instance.Variables, noeud.Id);
-                    await AttendreAsync(appel, instance, TypeAttente.Tache);
+                    await AttendreAsync(appel, instance, TypeAttente.TACHE);
                     return;
 
                 case NoeudAttenteSignal signal:
@@ -332,23 +332,23 @@ public sealed class MoteurSentier : IMoteurSentier
                             throw new SentierException($"Nœud « {noeud.Id} » : le groupe de corrélation est vide ; sa variable n'a pas été écrite.");
                     }
                     instance.DateEcheance = signal.Escalade?.Calculer(depot.Maintenant, instance.Variables, noeud.Id);
-                    await AttendreAsync(appel, instance, TypeAttente.Signal);
+                    await AttendreAsync(appel, instance, TypeAttente.SIGNAL);
                     return;
 
                 case NoeudAttenteTemps temps:
                     instance.DateEcheance = await EcheanceAsync(appel, instance, temps);
-                    await AttendreAsync(appel, instance, TypeAttente.Temps);
+                    await AttendreAsync(appel, instance, TypeAttente.TEMPS);
                     return;
 
                 case NoeudSousProcessus sousProcessus:
-                    await AttendreAsync(appel, instance, TypeAttente.SousProcessus);
+                    await AttendreAsync(appel, instance, TypeAttente.SOUS_PROCESSUS);
                     var enfant = await DemarrerEnfantAsync(appel, instance, sousProcessus);
-                    if (enfant.Statut != StatutInstance.Terminee) return; // l'enfant attend : le parent aussi
+                    if (enfant.Statut != StatutInstance.TERMINEE) return; // l'enfant attend : le parent aussi
                     courant = await ReprendreParentAsync(appel, instance, sousProcessus, enfant);
                     break;
 
                 case NoeudFin fin:
-                    instance.Statut = StatutInstance.Terminee;
+                    instance.Statut = StatutInstance.TERMINEE;
                     instance.NomFin = fin.NomFin;
                     instance.DateFin = depot.Maintenant;
                     await depot.MettreAJourAsync(instance, appel.Ct);
@@ -363,7 +363,7 @@ public sealed class MoteurSentier : IMoteurSentier
     private async Task PoursuivreAsync(Appel appel, Instance instance, string depart)
     {
         await AvancerAsync(appel, instance, depart);
-        while (instance.Statut == StatutInstance.Terminee && instance.IdParent is { } idParent)
+        while (instance.Statut == StatutInstance.TERMINEE && instance.IdParent is { } idParent)
         {
             var parent = await depot.ChargerAsync(idParent, appel.Ct)
                 ?? throw new SentierException($"L'instance parente {idParent} est introuvable.");
@@ -554,11 +554,11 @@ public sealed class MoteurSentier : IMoteurSentier
             CleDefinitionActive = feuille.CleDefinition,
             NoeudCourant = noeud?.Id ?? feuille.NoeudCourant,
             TypeAttente = feuille.Attente,
-            CodeTache = feuille.Attente == TypeAttente.Tache ? (noeud as NoeudInteractif)?.CodeTache : null,
+            CodeTache = feuille.Attente == TypeAttente.TACHE ? (noeud as NoeudInteractif)?.CodeTache : null,
             RefTache = feuille.RefTache,
             DateEcheance = feuille.DateEcheance,
             GroupeSignal = feuille.GroupeSignal,
-            SignauxAttendus = feuille.Attente == TypeAttente.Signal && noeud is NoeudAttenteSignal attente ? attente.Signaux.Keys.ToArray() : [],
+            SignauxAttendus = feuille.Attente == TypeAttente.SIGNAL && noeud is NoeudAttenteSignal attente ? attente.Signaux.Keys.ToArray() : [],
             Variables = feuille.Variables.Copier(),
         };
     }

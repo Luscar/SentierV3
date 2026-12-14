@@ -11,7 +11,7 @@ public sealed record EtatInstance
     public required string CleDefinition { get; init; }
     public required StatutInstance Statut { get; init; }
     public string? NomFin { get; init; }
-    public bool EnCours => Statut == StatutInstance.EnCours;
+    public bool EnCours => Statut == StatutInstance.EN_COURS;
 
     /// <summary>Instance qui porte le nœud actif : la tête ou un sous-processus.</summary>
     public required long IdInstanceActive { get; init; }

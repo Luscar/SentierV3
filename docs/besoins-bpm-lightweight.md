@@ -47,13 +47,13 @@ Esquisse d'API, à titre indicatif seulement :
 ```csharp
 public class DeclarationOriginale : IDefinitionProcessus
 {
-    public static readonly Variable<string> Langue = Variable.Texte("langue");   // variable déclarée une fois, typée
+    public static readonly Variable<string> LANGUE = Variable.Texte("langue");   // variable déclarée une fois, typée
 
     public void Definir(IProcessusBuilder p) => p
         .Systeme<ValiderDeclaration>("valider")                       // sans paramètre : l'id d'affaires suffit
         .Systeme<EnvoyerAvis>("notifier", p => p                      // avec paramètres
-            .Parametre(EnvoyerAvis.Modele, "AVIS_RECEPTION")             //   valeur statique
-            .Parametre(EnvoyerAvis.Langue, Langue))                    //   variable de l'instance
+            .Parametre(EnvoyerAvis.MODELE, "AVIS_RECEPTION")             //   valeur statique
+            .Parametre(EnvoyerAvis.LANGUE, LANGUE))                    //   variable de l'instance
         .SousProcessus("identification", TypeProcessus.IDENTIFICATION)
         .Decision<DoitEtreVerifiee>("a-verifier", d => d
             .Si(true, "verification")
@@ -125,11 +125,11 @@ Esquisse d'un handler, à titre indicatif seulement :
 ```csharp
 public class EnvoyerAvis(IServiceAvis avis) : ICommande
 {
-    public static readonly Parametre<string> Modele = Parametre.Texte("modele");
-    public static readonly Parametre<string> Langue = Parametre.Texte("langue");
+    public static readonly Parametre<string> MODELE = Parametre.Texte("modele");
+    public static readonly Parametre<string> LANGUE = Parametre.Texte("langue");
 
     public Task ExecuterAsync(ContexteCommande c, CancellationToken ct)
-        => avis.EnvoyerAsync(c.IdAffaire, c.Parametres.Lire(Modele), c.Parametres.Lire(Langue), ct);
+        => avis.EnvoyerAsync(c.IdAffaire, c.Parametres.Lire(MODELE), c.Parametres.Lire(LANGUE), ct);
 }
 ```
 
