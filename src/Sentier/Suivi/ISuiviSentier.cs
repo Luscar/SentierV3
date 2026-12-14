@@ -3,12 +3,10 @@ namespace Sentier;
 /// <summary>
 /// Suivi et exploitation, à part du pilotage des instances (<see cref="IMoteurSentier"/>). Le moteur n'appelle
 /// jamais ces opérations : le client les exécute quand il le décide, par exemple à la livraison d'une définition modifiée.
+/// Le rendu sans la base, à partir de données déjà lues, est dans <see cref="IVisualisationSentier"/>.
 /// </summary>
 public interface ISuiviSentier
 {
-    /// <summary>Clés des définitions enregistrées.</summary>
-    IReadOnlyList<string> ClesDefinitions { get; }
-
     /// <summary>
     /// Instances en cours que le code livré ne sait plus faire avancer : définition retirée, nœud retiré sans
     /// correspondance, ou nœud devenu d'une autre nature d'attente. Ne modifie rien.
@@ -45,9 +43,6 @@ public interface ISuiviSentier
     /// </summary>
     Task<IReadOnlyList<EvenementHistorique>> LireHistoriqueAsync(string cleCorrelation, CancellationToken cancellationToken = default);
 
-    /// <summary>Diagramme Mermaid (flowchart) d'une définition, horizontal par défaut.</summary>
-    string DiagrammeDefinition(string cleDefinition, OrientationDiagramme orientation = OrientationDiagramme.Horizontale);
-
     /// <summary>
     /// Diagramme Mermaid de l'arbre d'instances d'une clé de corrélation : la définition de la tête et celle de
     /// chaque sous-processus en cours, avec le nœud courant en évidence et, si l'historique est actif, les nœuds
@@ -55,12 +50,6 @@ public interface ISuiviSentier
     /// </summary>
     Task<string?> DiagrammeInstanceAsync(string cleCorrelation, OrientationDiagramme orientation = OrientationDiagramme.Horizontale,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Page HTML autonome d'une définition : son diagramme Mermaid, ses nœuds avec leurs sorties et ses
-    /// correspondances. Le navigateur charge Mermaid à l'adresse <see cref="OptionsSentier.UrlMermaid"/>.
-    /// </summary>
-    string PageDefinition(string cleDefinition);
 
     /// <summary>
     /// Page HTML autonome de l'arbre d'instances d'une clé de corrélation : son diagramme Mermaid, l'état de

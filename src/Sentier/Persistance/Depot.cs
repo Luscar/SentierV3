@@ -187,11 +187,6 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
             }, ct))
             .FirstOrDefault();
 
-    public async Task<IReadOnlySet<string>> NoeudsVisitesAsync(long idInstance, CancellationToken ct)
-        => (await bd.QueryAsync<string>(
-            $"SELECT DISTINCT ID_NOEUD FROM {noms.TableHistorique} WHERE NO_SEQ_INSTC_PROCS = :IdInstance", new { IdInstance = idInstance }, ct))
-            .ToHashSet(StringComparer.Ordinal);
-
     public async Task HistoriserAsync(Instance instance, string noeud, string evenement, string? transition, string acteur, CancellationToken ct)
     {
         var id = await bd.GetSequenceAsync(noms.SequenceHistorique, ct);

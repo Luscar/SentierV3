@@ -392,7 +392,7 @@ Entier long sur 19 chiffres pour les identifiants et références ; entier sur 1
 ## 11. Suivi et exploitation
 
 - **SUI-1** Une interface de suivi **séparée** des points d'entrée du moteur regroupe les outils de support. Le moteur ne l'appelle jamais ; l'application l'exécute quand elle le décide (au démarrage, à une livraison, depuis un écran de support).
-- **SUI-2** **Liste des clés** des définitions enregistrées.
+- **SUI-2** **Liste des clés** des définitions enregistrées. Avec les diagrammes (SUI-7, SUI-8) et les pages (SUI-9), elle forme une interface de rendu **à part**, qui ne lit jamais la base (une instance est rendue à partir des données passées en paramètre) : singleton, utilisable sans scope, sans connexion ni transaction.
 - **SUI-3** **Vérification des instances** : liste des instances en cours que le code livré ne sait plus faire avancer, avec la raison :
   - définition retirée ;
   - nœud retiré sans correspondance ;
