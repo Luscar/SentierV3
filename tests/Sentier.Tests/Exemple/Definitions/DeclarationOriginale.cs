@@ -13,8 +13,8 @@ public sealed class DeclarationOriginale : IDefinitionProcessus
     public void Definir(IProcessusBuilder p) => p
         .Systeme<ValiderDeclaration>("valider")
         .Systeme<EnvoyerAvis>("notifier", a => a
-            .Valeur(EnvoyerAvis.Modele, "AVIS_RECEPTION")
-            .Variable(EnvoyerAvis.Langue, Langue))
+            .Parametre(EnvoyerAvis.Modele, "AVIS_RECEPTION")
+            .Parametre(EnvoyerAvis.Langue, Langue))
         .SousProcessus("identification", Identification.CleDefinition)
         .Decision<DoitEtreVerifiee>("a-verifier", d => d
             .Si(true, "verification")

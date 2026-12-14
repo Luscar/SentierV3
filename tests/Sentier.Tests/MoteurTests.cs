@@ -190,7 +190,7 @@ public class MoteurTests
         public string Cle => "RappelRequete";
 
         public void Definir(IProcessusBuilder p) => p
-            .AttenteTemps<CalculerEcheance>("attendre", prm => prm.Variable(CalculerEcheance.Jours, Delai))
+            .AttenteTemps<CalculerEcheance>("attendre", prm => prm.Parametre(CalculerEcheance.Jours, Delai))
             .Fin("fin");
     }
 

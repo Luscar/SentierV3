@@ -347,11 +347,11 @@ public class BoutEnBoutTests
         public void Definir(IProcessusBuilder p) => p
             .Systeme<Tracer>("ouvrir")
             .SousProcessus("pieces", "DossierPieces")
-            .Systeme<EchouerSi>("controle-ouverture", a => a.Valeur(EchouerSi.Etape, "ouverture"))
+            .Systeme<EchouerSi>("controle-ouverture", a => a.Parametre(EchouerSi.Etape, "ouverture"))
             .Interactif("instruction", "INSTR", "AGENT")
-            .Systeme<EchouerSi>("controle-instruction", a => a.Valeur(EchouerSi.Etape, "instruction"))
+            .Systeme<EchouerSi>("controle-instruction", a => a.Parametre(EchouerSi.Etape, "instruction"))
             .AttenteTemps("delai", TimeSpan.FromDays(1))
-            .Systeme<EchouerSi>("controle-delai", a => a.Valeur(EchouerSi.Etape, "delai"))
+            .Systeme<EchouerSi>("controle-delai", a => a.Parametre(EchouerSi.Etape, "delai"))
             .Fin("fin", "clos");
     }
 

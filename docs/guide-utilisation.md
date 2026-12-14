@@ -209,10 +209,10 @@ public sealed class DemandeRemboursement : IDefinitionProcessus
     public void Definir(IProcessusBuilder p) => p
         .Systeme<EnregistrerDemande>("enregistrer")
         .Systeme<EnvoyerCourriel>("accuser-reception", a => a
-            .Valeur(EnvoyerCourriel.Modele, "ACCUSE_RECEPTION")
-            .Variable(EnvoyerCourriel.Langue, Langue))
+            .Parametre(EnvoyerCourriel.Modele, "ACCUSE_RECEPTION")
+            .Parametre(EnvoyerCourriel.Langue, Langue))
         .Decision<ExigeApprobation>("a-approuver", d => d
-            .Valeur(ExigeApprobation.Seuil, 500m)
+            .Parametre(ExigeApprobation.Seuil, 500m)
             .Si(true, "approbation")
             .Sinon("paiement"))
         .Interactif("approbation", "APPROB_REMB", "GESTIONNAIRE", t => t
@@ -270,7 +270,7 @@ public sealed class Paiement : IDefinitionProcessus
 
 ```csharp
 p.AttenteTemps<DateLimiteContestation>("delai-contestation",
-    prm => prm.Variable(DateLimiteContestation.DateAvis, DateAvis),
+    prm => prm.Parametre(DateLimiteContestation.DateAvis, DateAvis),
     t => t.SurInterruption("fin-interrompue"));
 ```
 
@@ -446,12 +446,12 @@ Un paramètre se déclare une seule fois, en constante statique sur la classe du
 - Un paramètre est obligatoire par défaut : une définition qui appelle la commande sans le fournir est refusée à la validation.
 - `.Facultatif()` le rend facultatif : absent, il se lit à la valeur par défaut du type.
 
-La définition fournit la valeur de deux façons :
+La définition fournit la valeur avec `Parametre`, en deux surcharges :
 
 ```csharp
 .Systeme<EnvoyerCourriel>("accuser-reception", a => a
-    .Valeur(EnvoyerCourriel.Modele, "ACCUSE_RECEPTION")            // valeur fixe
-    .Variable(EnvoyerCourriel.Langue, DemandeRemboursement.Langue)) // lue de l'instance au moment de l'appel
+    .Parametre(EnvoyerCourriel.Modele, "ACCUSE_RECEPTION")            // valeur fixe
+    .Parametre(EnvoyerCourriel.Langue, DemandeRemboursement.Langue)) // lue de l'instance au moment de l'appel
 ```
 
 Le compilateur vérifie que le type de la valeur ou de la variable est celui du paramètre. La même commande peut ainsi servir à plusieurs nœuds et à plusieurs processus avec des paramètres différents.
@@ -495,7 +495,7 @@ Dans la définition, les paramètres et les branches se déclarent ensemble :
 
 ```csharp
 .Decision<ExigeApprobation>("a-approuver", d => d
-    .Valeur(ExigeApprobation.Seuil, 500m)
+    .Parametre(ExigeApprobation.Seuil, 500m)
     .Si(true, "approbation")
     .Sinon("paiement"))
 ```

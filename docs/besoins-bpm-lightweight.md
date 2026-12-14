@@ -52,8 +52,8 @@ public class DeclarationOriginale : IDefinitionProcessus
     public void Definir(IProcessusBuilder p) => p
         .Systeme<ValiderDeclaration>("valider")                       // sans paramètre : l'id d'affaires suffit
         .Systeme<EnvoyerAvis>("notifier", p => p                      // avec paramètres
-            .Valeur(EnvoyerAvis.Modele, "AVIS_RECEPTION")             //   valeur statique
-            .Variable(EnvoyerAvis.Langue, Langue))                    //   variable de l'instance
+            .Parametre(EnvoyerAvis.Modele, "AVIS_RECEPTION")             //   valeur statique
+            .Parametre(EnvoyerAvis.Langue, Langue))                    //   variable de l'instance
         .SousProcessus("identification", TypeProcessus.IDENTIFICATION)
         .Decision<DoitEtreVerifiee>("a-verifier", d => d
             .Si(true, "verification")
@@ -113,7 +113,7 @@ Le moteur ne connaît que des interfaces ; le client fournit les implémentation
 - **B-ABS-10** **Contexte toujours transmis.** Chaque handler reçoit, en plus des paramètres, un contexte fourni par le moteur. L'identifiant d'affaires y figure toujours ; s'y ajoutent la clé de corrélation, l'acteur, le type de processus et l'accès aux variables. Une commande qui n'a besoin que de l'identifiant d'affaires ne déclare donc aucun paramètre.
 - **B-ABS-11** Décision : ni modèle, ni chaîne magique. Il n'y a pas d'objet commande ou requête à écrire, et aucun nom de paramètre ou de variable n'est répété en chaîne entre la définition et le handler.
   - Un paramètre est une clé typée, déclarée une seule fois en constante sur la classe du handler (`Parametre<T>`), sur le même principe que les variables (B-ET-8). La définition et le handler utilisent cette constante.
-  - Dans la définition : `Valeur(parametre, valeur)` (statique) et `Variable(parametre, variable)` (variable de l'instance). Le compilateur vérifie que la valeur ou la variable est du type du paramètre.
+  - Dans la définition : `Parametre(parametre, valeur)` (statique) et sa surcharge `Parametre(parametre, variable)` (variable de l'instance). Le compilateur vérifie que la valeur ou la variable est du type du paramètre.
   - Dans le handler : `contexte.Parametres.Lire(parametre)`, déjà du bon type.
   - Un handler qui a seulement besoin d'une variable de l'instance la lit directement par sa constante (`contexte.Variables.Lire(variable)`), sans paramètre. Les paramètres servent à ce qui change d'un appel à l'autre de la même commande.
   - À la construction, la définition est refusée si un paramètre déclaré obligatoire par le handler n'est pas fourni par l'appel.

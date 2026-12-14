@@ -189,13 +189,13 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
 
     private sealed class ParametresBuilder(AppelHandler appel) : IParametresBuilder
     {
-        public IParametresBuilder Valeur<T>(Parametre<T> parametre, T valeur)
+        public IParametresBuilder Parametre<T>(Parametre<T> parametre, T valeur)
         {
             appel.Affecter(parametre.Nom, _ => valeur);
             return this;
         }
 
-        public IParametresBuilder Variable<T>(Parametre<T> parametre, Variable<T> variable)
+        public IParametresBuilder Parametre<T>(Parametre<T> parametre, Variable<T> variable)
         {
             appel.Affecter(parametre.Nom, v => v.Lire(variable));
             return this;
@@ -219,13 +219,13 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
             return this;
         }
 
-        public IDecisionBuilder Valeur<T>(Parametre<T> parametre, T valeur)
+        public IDecisionBuilder Parametre<T>(Parametre<T> parametre, T valeur)
         {
             Appel()?.Affecter(parametre.Nom, _ => valeur);
             return this;
         }
 
-        public IDecisionBuilder Variable<T>(Parametre<T> parametre, Variable<T> variable)
+        public IDecisionBuilder Parametre<T>(Parametre<T> parametre, Variable<T> variable)
         {
             Appel()?.Affecter(parametre.Nom, v => v.Lire(variable));
             return this;
