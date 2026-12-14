@@ -690,7 +690,7 @@ Ne changez ni la clé d'une définition ni le nom d'une variable tant que des in
 
 `ISuiviSentier` regroupe les outils de suivi et de support : vérification, migration, repositionnement, liste des instances, historique, diagramme et page HTML d'une instance. Elle est séparée de `IMoteurSentier` et enregistrée par scope comme lui. Le moteur n'appelle jamais ces opérations : l'application les exécute quand elle le décide.
 
-Le rendu des définitions seules (liste des clés, diagramme, page HTML) est à part, dans `IVisualisationSentier` : il ne lit que le code des définitions, jamais la base. Elle est enregistrée en singleton et s'utilise sans scope, sans connexion et sans transaction, par exemple dans un outil qui génère la documentation des processus.
+Le rendu (liste des clés, diagrammes, pages HTML) est à part, dans `IVisualisationSentier` : il ne lit jamais la base. Une définition vient du code ; une instance vient des données qu'on lui passe, celles de `ListerInstancesAsync` et `LireHistoriqueAsync` ou d'une autre source (un export, un cache). Elle est enregistrée en singleton et s'utilise sans scope, sans connexion et sans transaction, par exemple dans un outil qui génère la documentation des processus.
 
 ### 9.1 Vérifier les instances
 
@@ -775,6 +775,11 @@ foreach (var cle in visualisation.ClesDefinitions)                              
     File.WriteAllText($"{cle}.mmd", visualisation.DiagrammeDefinition(cle));
 
 string? diagramme = await suivi.DiagrammeInstanceAsync("REMB-42", cancellationToken: ct);   // null si la clé est inconnue
+
+// Même diagramme, sans base, à partir de données déjà lues :
+var instances = await suivi.ListerInstancesAsync("REMB-42", ct);
+var historique = await suivi.LireHistoriqueAsync("REMB-42", ct);
+diagramme = visualisation.DiagrammeInstance(instances, historique);
 ```
 
 Les diagrammes se lisent de gauche à droite. Passez `OrientationDiagramme.Verticale` pour les obtenir de haut en bas.
@@ -803,13 +808,16 @@ Deux outils retournent une page HTML complète, à écrire dans un fichier ou à
 File.WriteAllText("DemandeRemboursement.html", visualisation.PageDefinition("DemandeRemboursement"));   // IVisualisationSentier
 
 string? page = await suivi.PageInstanceAsync("REMB-42", ct);   // null si la clé est inconnue
+page = visualisation.PageInstance(instances, historique);        // la même, sans base
 ```
 
 | Page | Contenu |
 |---|---|
 | `IVisualisationSentier.PageDefinition` | Le diagramme, la table des nœuds (type, commande ou tâche, sorties) et les correspondances. |
-| `ISuiviSentier.PageInstanceAsync` | L'état de la tête, le diagramme de l'arbre, l'état de chaque instance de l'arbre, les variables et les nœuds de l'instance active (nœud courant en évidence), et l'historique. |
+| `ISuiviSentier.PageInstanceAsync`, `IVisualisationSentier.PageInstance` | L'état de la tête, le diagramme de l'arbre, l'état de chaque instance de l'arbre, les variables et les nœuds de l'instance active (nœud courant en évidence), et l'historique. |
 
+- `DiagrammeInstance` et `PageInstance` acceptent les instances dans n'importe quel ordre, mais la tête doit y être (sinon `ArgumentException`). L'historique est facultatif : sans lui, seul le nœud courant est en évidence et la page n'a pas de chronologie.
+- La page suit le thème clair ou sombre du poste, s'imprime proprement, et offre sur le diagramme le zoom, l'ajustement à la largeur, le plein écran et la copie du code Mermaid. Un grand diagramme est ajusté à la largeur à l'ouverture.
 - La page est autonome, sauf Mermaid : le navigateur le charge à l'adresse `OptionsSentier.UrlMermaid`, par défaut sur jsDelivr. Si les postes n'ont pas accès à Internet, hébergez le module Mermaid (ESM) et mettez son adresse dans l'option.
 - Tout le contenu est échappé, y compris les valeurs des variables.
 - La page d'instance affiche les variables : ne l'exposez qu'aux personnes autorisées à les voir.

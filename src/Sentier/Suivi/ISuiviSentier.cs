@@ -3,7 +3,7 @@ namespace Sentier;
 /// <summary>
 /// Suivi et exploitation, à part du pilotage des instances (<see cref="IMoteurSentier"/>). Le moteur n'appelle
 /// jamais ces opérations : le client les exécute quand il le décide, par exemple à la livraison d'une définition modifiée.
-/// Le rendu des définitions seules, sans la base, est dans <see cref="IVisualisationSentier"/>.
+/// Le rendu sans la base, à partir de données déjà lues, est dans <see cref="IVisualisationSentier"/>.
 /// </summary>
 public interface ISuiviSentier
 {

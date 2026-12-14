@@ -9,7 +9,7 @@ public sealed class SuiviSentier : ISuiviSentier
     private readonly RegistreDefinitions registre;
     private readonly Depot depot;
     private readonly MoteurSentier moteur;
-    private readonly OptionsSentier options;
+    private readonly VisualisationSentier visualisation;
 
     /// <param name="moteur">Le moteur du même scope : le repositionnement exécute les nœuds par lui.</param>
     public SuiviSentier(RegistreDefinitions registre, IAccesBDSentier bd, OptionsSentier options, MoteurSentier moteur,
@@ -17,7 +17,7 @@ public sealed class SuiviSentier : ISuiviSentier
     {
         this.registre = registre;
         this.moteur = moteur;
-        this.options = options;
+        visualisation = new VisualisationSentier(registre, options);
         depot = new Depot(bd, new NomsSentier(options), horloge ?? TimeProvider.System);
     }
 
@@ -80,47 +80,14 @@ public sealed class SuiviSentier : ISuiviSentier
 
     public async Task<string?> DiagrammeInstanceAsync(string cleCorrelation, OrientationDiagramme orientation = OrientationDiagramme.Horizontale,
         CancellationToken cancellationToken = default)
-        => await ChargerArbreAsync(cleCorrelation, cancellationToken) is { } arbre
-            ? await DiagrammeAsync(arbre, orientation, cancellationToken)
+        => await ListerInstancesAsync(cleCorrelation, cancellationToken) is { Count: > 0 } instances
+            ? visualisation.DiagrammeInstance(instances, await LireHistoriqueAsync(cleCorrelation, cancellationToken), orientation)
             : null;
 
     public async Task<string?> PageInstanceAsync(string cleCorrelation, CancellationToken cancellationToken = default)
-    {
-        if (await ChargerArbreAsync(cleCorrelation, cancellationToken) is not { } arbre) return null;
-        return PageHtml.Instance(cleCorrelation, arbre,
-            await DiagrammeAsync(arbre, OrientationDiagramme.Horizontale, cancellationToken),
-            await LireHistoriqueAsync(cleCorrelation, cancellationToken), options.UrlMermaid);
-    }
-
-    /// <summary>De la tête à la feuille : la tête, puis ses sous-processus en cours ; nul si la clé est inconnue.</summary>
-    private async Task<List<(Instance Instance, DefinitionProcessus Definition, string? Courant)>?> ChargerArbreAsync(string cleCorrelation, CancellationToken ct)
-    {
-        var tete = await depot.ChargerTeteAsync(cleCorrelation, ct);
-        if (tete is null) return null;
-
-        var instances = new List<Instance> { tete };
-        if (tete.EnCours)
-            instances.AddRange((await depot.ChargerEnCoursAsync(cleCorrelation, ct)).Where(i => i.Id != tete.Id).OrderBy(i => i.Id));
-
-        return instances.Select(i =>
-        {
-            var definition = registre.Obtenir(i.CleDefinition);
-            return (i, definition, definition.Resoudre(i.NoeudCourant));
-        }).ToList();
-    }
-
-    private async Task<string> DiagrammeAsync(List<(Instance Instance, DefinitionProcessus Definition, string? Courant)> arbre,
-        OrientationDiagramme orientation, CancellationToken ct)
-    {
-        var blocs = new List<(string, DefinitionProcessus, string?, IReadOnlySet<string>)>();
-        foreach (var (instance, definition, courant) in arbre)
-        {
-            var statut = instance.Statut.Libelle.ToLowerInvariant();
-            blocs.Add(($"{definition.Cle} — instance {instance.Id} ({statut})", definition, courant,
-                await depot.NoeudsVisitesAsync(instance.Id, ct)));
-        }
-        return DiagrammeMermaid.Instance(blocs, orientation);
-    }
+        => await ListerInstancesAsync(cleCorrelation, cancellationToken) is { Count: > 0 } instances
+            ? visualisation.PageInstance(instances, await LireHistoriqueAsync(cleCorrelation, cancellationToken))
+            : null;
 
     /// <summary>Nœud de la définition où l'arrêt se résout, ou la raison pour laquelle les instances sont orphelines.</summary>
     private (string? Noeud, string? Raison) Examiner(LigneArret arret)
