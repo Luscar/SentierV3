@@ -15,7 +15,7 @@ public class MoteurTests
         var etat = await moteur.DemarrerAsync(banc.Demande() with { AssignerPremiereTache = true });
         Assert.True(etat.EnCours);
         Assert.Equal("verification", etat.NoeudCourant);
-        Assert.Equal(TypeAttente.Tache, etat.TypeAttente);
+        Assert.Equal(TypeAttente.TACHE, etat.TypeAttente);
         Assert.Equal("VERIF", etat.CodeTache);
         Assert.Equal(101, etat.RefTache);
         Assert.Equal(["valider:42:alice", "avis:AVIS_RECEPTION:fr", "valider:42:alice", "avant-verification"], banc.Journal.Lignes);
@@ -32,7 +32,7 @@ public class MoteurTests
         Assert.Equal("identifiee", finEnfant.NomFin);
 
         // Complétion : action « après », puis sous-processus qui attend à son tour.
-        etat = await moteur.CompleterTacheAsync(101, "bob", donnees: new Donnees().Avec(DeclarationOriginale.Reference, "R-1"));
+        etat = await moteur.CompleterTacheAsync(101, "bob", donnees: new Donnees().Avec(DeclarationOriginale.REFERENCE, "R-1"));
         Assert.Equal("comptabiliser", etat.NoeudCourant);
         Assert.Equal("Compta", etat.CleDefinitionActive);
         Assert.Equal("DeclOrign", etat.CleDefinition);
@@ -55,8 +55,8 @@ public class MoteurTests
         Assert.Equal("attente-paiement", etat.NoeudCourant);
         Assert.Equal(etat.IdInstance, etat.IdInstanceActive);
         Assert.Equal(["paiement-recu", "paiement-refuse"], etat.SignauxAttendus);
-        Assert.True(etat.Variables.Lire(DeclarationOriginale.Verifiee));
-        Assert.Equal("R-1", etat.Variables.Lire(DeclarationOriginale.Reference));
+        Assert.True(etat.Variables.Lire(DeclarationOriginale.VERIFIEE));
+        Assert.Equal("R-1", etat.Variables.Lire(DeclarationOriginale.REFERENCE));
 
         // Signal que rien n'attend : pas d'erreur.
         var signal = await moteur.SignalerAsync("cle-1", "inconnu", "sys");
@@ -66,10 +66,10 @@ public class MoteurTests
 
         // Le signal porte un dictionnaire des variables à modifier.
         signal = await moteur.SignalerAsync("cle-1", "paiement-recu", "sys",
-            variables: new Dictionary<string, object?> { [DeclarationOriginale.Reference.Nom] = "R-2", ["montant-recu"] = 12.5m });
+            variables: new Dictionary<string, object?> { [DeclarationOriginale.REFERENCE.Nom] = "R-2", ["montant-recu"] = 12.5m });
         Assert.True(signal.Traitee);
         Assert.Equal("delai-grace", signal.Etat!.NoeudCourant);
-        Assert.Equal("R-2", signal.Etat.Variables.Lire(DeclarationOriginale.Reference));
+        Assert.Equal("R-2", signal.Etat.Variables.Lire(DeclarationOriginale.REFERENCE));
         Assert.Equal(12.5m, signal.Etat.Variables.Lire(Variable.Decimal("montant-recu")));
         Assert.Equal(banc.Horloge.Maintenant.DateTime.AddDays(2), signal.Etat.DateEcheance);
 
@@ -80,7 +80,7 @@ public class MoteurTests
         var echeance = Assert.Single(await moteur.ListerEcheancesDuesAsync(banc.Horloge.Maintenant.DateTime));
         var fin = await moteur.DeclencherEcheanceAsync(echeance.IdInstance, "sys");
         Assert.True(fin.Traitee);
-        Assert.Equal(StatutInstance.Terminee, fin.Etat!.Statut);
+        Assert.Equal(StatutInstance.TERMINEE, fin.Etat!.Statut);
         Assert.Equal("cotisee", fin.Etat.NomFin);
         Assert.False((await moteur.DeclencherEcheanceAsync(echeance.IdInstance, "sys")).Traitee);
 
@@ -89,7 +89,7 @@ public class MoteurTests
         Assert.Equal("cotisee", derniere.NomFin);
 
         var consulte = await moteur.ObtenirEtatAsync("cle-1");
-        Assert.Equal(StatutInstance.Terminee, consulte!.Statut);
+        Assert.Equal(StatutInstance.TERMINEE, consulte!.Statut);
         Assert.Null(await moteur.ObtenirEtatAsync("absente"));
     }
 
@@ -105,7 +105,7 @@ public class MoteurTests
         // Transition nommée vers une autre fin.
         etat = await banc.Moteur.DemarrerAsync(banc.Demande("haut"));
         etat = await banc.Moteur.CompleterTacheAsync(etat.RefTache!.Value, "bob", "doublon");
-        Assert.Equal(StatutInstance.Terminee, etat.Statut);
+        Assert.Equal(StatutInstance.TERMINEE, etat.Statut);
         Assert.Equal("doublon", etat.NomFin);
 
         // Retour en arrière : la tâche refusée ramène au début, donc à une nouvelle tâche.
@@ -141,9 +141,9 @@ public class MoteurTests
         var etat = await banc.Moteur.DemarrerAsync(banc.Demande("x", 10m)); // arrêté dans le sous-processus
         var annule = await banc.Moteur.AnnulerAsync("x", "chef");
 
-        Assert.Equal(StatutInstance.Annulee, annule!.Statut);
+        Assert.Equal(StatutInstance.ANNULEE, annule!.Statut);
         Assert.Equal([etat.RefTache!.Value], banc.Bassin.Annulees);
-        Assert.Equal(2, banc.Ecouteur.Fins.Count(f => f.Statut == StatutInstance.Annulee));
+        Assert.Equal(2, banc.Ecouteur.Fins.Count(f => f.Statut == StatutInstance.ANNULEE));
         await Assert.ThrowsAsync<TacheIntrouvableException>(() => banc.Moteur.CompleterTacheAsync(etat.RefTache.Value, "bob"));
 
         // L'historique dit où chaque instance a été annulée, de la feuille vers la tête.
@@ -160,7 +160,7 @@ public class MoteurTests
 
         var date = banc.Horloge.Maintenant.DateTime.AddDays(3);
         var etat = await banc.Moteur.DemarrerAsync(
-            new DemandeDemarrage("Rappel", 1, "r2", "alice") { Donnees = new Donnees().Avec(Rappel.Date, date) });
+            new DemandeDemarrage("Rappel", 1, "r2", "alice") { Donnees = new Donnees().Avec(Rappel.DATE, date) });
         Assert.Equal(date, etat.DateEcheance);
     }
 
@@ -178,37 +178,37 @@ public class MoteurTests
     {
         using var banc = new Banc(new RappelRequete());
         var etat = await banc.Moteur.DemarrerAsync(
-            new DemandeDemarrage("RappelRequete", 1, "rq", "alice") { Donnees = new Donnees().Avec(RappelRequete.Delai, 7) });
+            new DemandeDemarrage("RappelRequete", 1, "rq", "alice") { Donnees = new Donnees().Avec(RappelRequete.DELAI, 7) });
 
-        Assert.Equal(CalculerEcheance.Base.AddDays(7), etat.DateEcheance);
+        Assert.Equal(CalculerEcheance.BASE.AddDays(7), etat.DateEcheance);
         Assert.Equal("attendre", etat.NoeudCourant);
     }
 
     private sealed class RappelRequete : IDefinitionProcessus
     {
-        public static readonly Variable<int> Delai = Variable.Entier("delai");
+        public static readonly Variable<int> DELAI = Variable.Entier("delai");
         public string Cle => "RappelRequete";
 
         public void Definir(IProcessusBuilder p) => p
-            .AttenteTemps<CalculerEcheance>("attendre", prm => prm.Variable(CalculerEcheance.Jours, Delai))
+            .AttenteTemps<CalculerEcheance>("attendre", prm => prm.Parametre(CalculerEcheance.JOURS, DELAI))
             .Fin("fin");
     }
 
     private sealed class CalculerEcheance : IRequete<DateTime>
     {
-        public static readonly DateTime Base = new(2030, 1, 1);
-        public static readonly Parametre<int> Jours = Parametre.Entier("jours");
+        public static readonly DateTime BASE = new(2030, 1, 1);
+        public static readonly Parametre<int> JOURS = Parametre.Entier("jours");
 
         public Task<DateTime> ExecuterAsync(ContexteRequete contexte, CancellationToken cancellationToken)
-            => Task.FromResult(Base.AddDays(contexte.Parametres.Lire(Jours)));
+            => Task.FromResult(BASE.AddDays(contexte.Parametres.Lire(JOURS)));
     }
 
     private sealed class Rappel : IDefinitionProcessus
     {
-        public static readonly Variable<DateTime> Date = Variable.Date("date");
+        public static readonly Variable<DateTime> DATE = Variable.Date("date");
         public string Cle => "Rappel";
 
-        public void Definir(IProcessusBuilder p) => p.AttenteTemps("attendre", Date).Fin("fin");
+        public void Definir(IProcessusBuilder p) => p.AttenteTemps("attendre", DATE).Fin("fin");
     }
 
     [Fact]
@@ -276,7 +276,7 @@ public class MoteurTests
         var avecCorrespondance = banc.CreerMoteur(new Renommee(true), new Identification(), new Comptabilisation());
         Assert.Equal("controle", (await avecCorrespondance.ObtenirEtatAsync("cle-1"))!.NoeudCourant);
         var suite = await avecCorrespondance.CompleterTacheAsync(etat.RefTache!.Value, "bob");
-        Assert.Equal(StatutInstance.Terminee, suite.Statut);
+        Assert.Equal(StatutInstance.TERMINEE, suite.Statut);
     }
 
     [Fact]
@@ -304,7 +304,7 @@ public class MoteurTests
     {
         using var banc = new Banc(new Blocage());
         DemandeDemarrage Demande(string cle, string groupe)
-            => new("Blocage", 1, cle, "alice") { Donnees = new Donnees().Avec(Blocage.Groupe, groupe) };
+            => new("Blocage", 1, cle, "alice") { Donnees = new Donnees().Avec(Blocage.GROUPE, groupe) };
 
         var etat = await banc.Moteur.DemarrerAsync(Demande("a", "EMP-1"));
         Assert.Equal("EMP-1", etat.GroupeSignal);
@@ -315,7 +315,7 @@ public class MoteurTests
         Assert.Empty(await banc.Moteur.SignalerGroupeAsync("EMP-1", "inconnu", "sys"));
         var etats = await banc.Moteur.SignalerGroupeAsync("EMP-1", "debloquee", "sys");
         Assert.Equal(["a", "b"], etats.Select(e => e.CleCorrelation));
-        Assert.All(etats, e => Assert.Equal(StatutInstance.Terminee, e.Statut));
+        Assert.All(etats, e => Assert.Equal(StatutInstance.TERMINEE, e.Statut));
         Assert.Empty(await banc.Moteur.SignalerGroupeAsync("EMP-1", "debloquee", "sys"));
 
         var reste = await banc.Moteur.ObtenirEtatAsync("c");
@@ -413,20 +413,20 @@ public class MoteurTests
         var resultat = await moteur.InterrompreAttenteAsync("i", "essai", noeud: "attente");
         Assert.True(resultat.Traitee);
         Assert.Equal("delai", resultat.Etat!.NoeudCourant);
-        Assert.Equal(TypeAttente.Temps, resultat.Etat.TypeAttente);
+        Assert.Equal(TypeAttente.TEMPS, resultat.Etat.TypeAttente);
         Assert.Null(resultat.Etat.GroupeSignal);
         Assert.Empty(await moteur.SignalerGroupeAsync("LOT", "reponse", "sys"));
 
         // Attente de temps : interrompue avant sa date, avec des données.
         Assert.False((await moteur.DeclencherEcheanceAsync(etat.IdInstance, "sys")).Traitee);
-        resultat = await moteur.InterrompreAttenteAsync("i", "essai", donnees: new Donnees().Avec(Interruptions.Motif, "essai système"));
+        resultat = await moteur.InterrompreAttenteAsync("i", "essai", donnees: new Donnees().Avec(Interruptions.MOTIF, "essai système"));
         Assert.Equal("confirmation", resultat.Etat!.NoeudCourant);
         Assert.Null(resultat.Etat.DateEcheance);
-        Assert.Equal("essai système", resultat.Etat.Variables.Lire(Interruptions.Motif));
+        Assert.Equal("essai système", resultat.Etat.Variables.Lire(Interruptions.MOTIF));
 
         // Sortie déclarée par SurInterruption.
         resultat = await moteur.InterrompreAttenteAsync("i", "essai");
-        Assert.Equal(StatutInstance.Terminee, resultat.Etat!.Statut);
+        Assert.Equal(StatutInstance.TERMINEE, resultat.Etat!.Statut);
         Assert.Equal("interrompue", resultat.Etat.NomFin);
         Assert.False((await moteur.InterrompreAttenteAsync("i", "essai")).Traitee);
 
@@ -461,7 +461,7 @@ public class MoteurTests
 
     private sealed class Interruptions : IDefinitionProcessus
     {
-        public static readonly Variable<string> Motif = Variable.Texte("motif");
+        public static readonly Variable<string> MOTIF = Variable.Texte("motif");
         public string Cle => "Interruptions";
 
         public void Definir(IProcessusBuilder p) => p
@@ -478,11 +478,11 @@ public class MoteurTests
 
     private sealed class Blocage : IDefinitionProcessus
     {
-        public static readonly Variable<string> Groupe = Variable.Texte("groupe");
+        public static readonly Variable<string> GROUPE = Variable.Texte("groupe");
         public string Cle => "Blocage";
 
         public void Definir(IProcessusBuilder p) => p
-            .AttenteSignal("attente-deblocage", "debloquee", s => s.Groupe(Groupe))
+            .AttenteSignal("attente-deblocage", "debloquee", s => s.Groupe(GROUPE))
             .Fin("cotisee");
     }
 
@@ -524,11 +524,11 @@ public class MoteurTests
 
     private sealed class Boucle : IDefinitionProcessus
     {
-        public static readonly Variable<bool> Sortir = Variable.Booleen("sortir");
+        public static readonly Variable<bool> SORTIR = Variable.Booleen("sortir");
         public string Cle => "Boucle";
 
         public void Definir(IProcessusBuilder p) => p
-            .Decision("tourner", Sortir, d => d.Si(true, "fin").Sinon("tourner"))
+            .Decision("tourner", SORTIR, d => d.Si(true, "fin").Sinon("tourner"))
             .Fin("fin");
     }
 
@@ -540,13 +540,13 @@ public class MoteurTests
     /// <summary>Exécute un SQL concurrent juste avant la première commande qui commence par <paramref name="avant"/>.</summary>
     private sealed class AccesBDEntrelace(IAccesBDSentier bd, string avant, string sqlConcurrent) : IAccesBDSentier
     {
-        private bool _fait;
+        private bool fait;
 
         public async Task<int> ExecuteNonQueryAsync(string requeteSQL, object? parametres = null, CancellationToken cancellationToken = default)
         {
-            if (!_fait && requeteSQL.TrimStart().StartsWith(avant))
+            if (!fait && requeteSQL.TrimStart().StartsWith(avant))
             {
-                _fait = true;
+                fait = true;
                 await bd.ExecuteNonQueryAsync(sqlConcurrent, null, cancellationToken);
             }
             return await bd.ExecuteNonQueryAsync(requeteSQL, parametres, cancellationToken);

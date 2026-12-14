@@ -21,7 +21,7 @@ public class BoutEnBoutTests
     public async Task Parcours_de_l_esquisse_a_travers_le_conteneur_un_appel_par_transaction()
     {
         using var app = new Application();
-        var donnees = new Donnees().Avec(DeclarationOriginale.Langue, "fr").Avec(DeclarationOriginale.Montant, 5000m);
+        var donnees = new Donnees().Avec(DeclarationOriginale.LANGUE, "fr").Avec(DeclarationOriginale.MONTANT, 5000m);
 
         var etat = await app.DemarrerAsync("DeclOrign", "decl-1", donnees);
         Assert.Equal("verification", etat.NoeudCourant);
@@ -35,7 +35,7 @@ public class BoutEnBoutTests
         Assert.Equal([("VERIF", "OUVERTE")], await app.TachesAsync("decl-1"));
 
         // Chaque appel validé est relu par le suivant, sur une autre connexion.
-        etat = await app.AppelAsync(s => app.CompleterAsync(s, verif, new Donnees().Avec(DeclarationOriginale.Reference, "R-1")));
+        etat = await app.AppelAsync(s => app.CompleterAsync(s, verif, new Donnees().Avec(DeclarationOriginale.REFERENCE, "R-1")));
         Assert.Equal("comptabiliser", etat.NoeudCourant);
         etat = await app.AppelAsync(s => app.CompleterAsync(s, etat.RefTache!.Value));
         Assert.Equal("attente-paiement", etat.NoeudCourant);
@@ -50,8 +50,8 @@ public class BoutEnBoutTests
         Assert.Equal((1, 0), await app.TraiterEcheancesAsync());
 
         etat = (await app.EtatAsync("decl-1"))!;
-        Assert.Equal(StatutInstance.Terminee, etat.Statut);
-        Assert.Equal("R-1", etat.Variables.Lire(DeclarationOriginale.Reference));
+        Assert.Equal(StatutInstance.TERMINEE, etat.Statut);
+        Assert.Equal("R-1", etat.Variables.Lire(DeclarationOriginale.REFERENCE));
         Assert.Equal(("TERMINEE", "cotisee"), await app.LienAsync("decl-1"));
         Assert.Equal(["Identif:identifiee", "Compta:comptabilisee", "DeclOrign:cotisee"], await app.FinsAsync("decl-1"));
         Assert.Contains(await app.AppelAsync(s => s.Resolve<ISuiviSentier>().LireHistoriqueAsync("decl-1")),
@@ -65,7 +65,7 @@ public class BoutEnBoutTests
 
         // Une commande et un sous-processus terminé (écouteur avisé) ont écrit en base avant l'échec.
         var erreur = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => app.DemarrerAsync("Dossier", "d-1", new Donnees().Avec(Dossier.EchouerA, "ouverture")));
+            () => app.DemarrerAsync("Dossier", "d-1", new Donnees().Avec(Dossier.ECHOUER_A, "ouverture")));
         Assert.Equal("Échec simulé à l'étape « ouverture ».", erreur.Message);
 
         Assert.Null(await app.EtatAsync("d-1"));
@@ -90,12 +90,12 @@ public class BoutEnBoutTests
 
         // Les données de la complétion déclenchent l'échec de la commande suivante.
         await Assert.ThrowsAsync<InvalidOperationException>(() => app.AppelAsync(s =>
-            app.CompleterAsync(s, tache, new Donnees().Avec(Dossier.EchouerA, "instruction"))));
+            app.CompleterAsync(s, tache, new Donnees().Avec(Dossier.ECHOUER_A, "instruction"))));
 
         etat = (await app.EtatAsync("d-1"))!;
         Assert.Equal("instruction", etat.NoeudCourant);
         Assert.Equal(tache, etat.RefTache);
-        Assert.Equal("", etat.Variables.Lire(Dossier.EchouerA) ?? ""); // données de la complétion non conservées
+        Assert.Equal("", etat.Variables.Lire(Dossier.ECHOUER_A) ?? ""); // données de la complétion non conservées
         Assert.Equal([("INSTR", "OUVERTE")], await app.TachesAsync("d-1"));
 
         // La même tâche se complète ensuite normalement.
@@ -144,7 +144,7 @@ public class BoutEnBoutTests
         string[] cles = ["d-1", "d-2", "d-3", "d-echec"];
         foreach (var cle in cles)
         {
-            var donnees = cle == "d-echec" ? new Donnees().Avec(Dossier.EchouerA, "delai") : null;
+            var donnees = cle == "d-echec" ? new Donnees().Avec(Dossier.ECHOUER_A, "delai") : null;
             var tache = (await app.DemarrerAsync("Dossier", cle, donnees)).RefTache!.Value;
             await app.AppelAsync(s => app.CompleterAsync(s, tache));
         }
@@ -158,7 +158,7 @@ public class BoutEnBoutTests
         Assert.Equal(3, traitements.Sum(t => t.Avancees));
         foreach (var cle in cles[..3])
         {
-            Assert.Equal(StatutInstance.Terminee, (await app.EtatAsync(cle))!.Statut);
+            Assert.Equal(StatutInstance.TERMINEE, (await app.EtatAsync(cle))!.Statut);
             Assert.Equal(["DossierPieces:pieces-ok", "Dossier:clos"], await app.FinsAsync(cle));
         }
 
@@ -172,14 +172,14 @@ public class BoutEnBoutTests
     /// <summary>L'application cliente : son conteneur, sa base et ses traitements autour du moteur.</summary>
     private sealed class Application : IDisposable
     {
-        private readonly string _fichier = Path.Combine(Path.GetTempPath(), $"sentier-{Guid.NewGuid():N}.db");
-        private readonly IContainer _conteneur;
+        private readonly string fichier = Path.Combine(Path.GetTempPath(), $"sentier-{Guid.NewGuid():N}.db");
+        private readonly IContainer conteneur;
 
         public HorlogeReglable Horloge { get; } = new();
 
         public Application()
         {
-            var chaine = $"Data Source={_fichier};Pooling=False;Enlist=True;Default Timeout=10";
+            var chaine = $"Data Source={fichier};Pooling=False;Enlist=True;Default Timeout=10";
             var options = new OptionsSentier { Prefixe = "AT", Suffixe = "TAXE", HistoriqueActif = true };
             using (var connexion = new SQLiteConnection(chaine))
             {
@@ -223,14 +223,14 @@ public class BoutEnBoutTests
             builder.RegisterType<DossierPieces>().As<IDefinitionProcessus>().SingleInstance();
             builder.RegisterType<Tracer>().AsSelf();
             builder.RegisterType<EchouerSi>().AsSelf();
-            _conteneur = builder.Build();
+            conteneur = builder.Build();
         }
 
         /// <summary>Un appel de l'application : un scope, un TransactionScope, validé sauf avis contraire ou exception.</summary>
         public async Task<T> AppelAsync<T>(Func<ILifetimeScope, Task<T>> travail, bool valider = true)
         {
             // Le scope est libéré après la transaction : la connexion reste ouverte jusqu'à la validation.
-            await using var scope = _conteneur.BeginLifetimeScope();
+            await using var scope = conteneur.BeginLifetimeScope();
             using var transaction = new TransactionScope(TransactionScopeOption.RequiresNew, TransactionScopeAsyncFlowOption.Enabled);
             var resultat = await travail(scope);
             if (valider) transaction.Complete();
@@ -332,26 +332,26 @@ public class BoutEnBoutTests
 
         public void Dispose()
         {
-            _conteneur.Dispose();
+            conteneur.Dispose();
             SQLiteConnection.ClearAllPools();
-            File.Delete(_fichier);
+            File.Delete(fichier);
         }
     }
 
     /// <summary>Ouverture, pièces en sous-processus, instruction, délai, avec un contrôle qui échoue à la demande après chaque étape.</summary>
     private sealed class Dossier : IDefinitionProcessus
     {
-        public static readonly Variable<string> EchouerA = Variable.Texte("echouer-a");
+        public static readonly Variable<string> ECHOUER_A = Variable.Texte("echouer-a");
         public string Cle => "Dossier";
 
         public void Definir(IProcessusBuilder p) => p
             .Systeme<Tracer>("ouvrir")
             .SousProcessus("pieces", "DossierPieces")
-            .Systeme<EchouerSi>("controle-ouverture", a => a.Valeur(EchouerSi.Etape, "ouverture"))
+            .Systeme<EchouerSi>("controle-ouverture", a => a.Parametre(EchouerSi.ETAPE, "ouverture"))
             .Interactif("instruction", "INSTR", "AGENT")
-            .Systeme<EchouerSi>("controle-instruction", a => a.Valeur(EchouerSi.Etape, "instruction"))
+            .Systeme<EchouerSi>("controle-instruction", a => a.Parametre(EchouerSi.ETAPE, "instruction"))
             .AttenteTemps("delai", TimeSpan.FromDays(1))
-            .Systeme<EchouerSi>("controle-delai", a => a.Valeur(EchouerSi.Etape, "delai"))
+            .Systeme<EchouerSi>("controle-delai", a => a.Parametre(EchouerSi.ETAPE, "delai"))
             .Fin("fin", "clos");
     }
 
@@ -371,12 +371,12 @@ public class BoutEnBoutTests
 
     private sealed class EchouerSi : ICommande
     {
-        public static readonly Parametre<string> Etape = Parametre.Texte("etape");
+        public static readonly Parametre<string> ETAPE = Parametre.Texte("etape");
 
         public Task ExecuterAsync(ContexteCommande c, CancellationToken ct)
         {
-            var etape = c.Parametres.Lire(Etape);
-            return c.Variables.Lire(Dossier.EchouerA) == etape
+            var etape = c.Parametres.Lire(ETAPE);
+            return c.Variables.Lire(Dossier.ECHOUER_A) == etape
                 ? throw new InvalidOperationException($"Échec simulé à l'étape « {etape} ».")
                 : Task.CompletedTask;
         }

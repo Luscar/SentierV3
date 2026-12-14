@@ -2,9 +2,9 @@ namespace Sentier;
 
 internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
 {
-    private readonly List<Noeud> _noeuds = [];
-    private readonly Dictionary<string, string> _correspondances = new(StringComparer.Ordinal);
-    private readonly List<string> _erreurs = [];
+    private readonly List<Noeud> noeuds = [];
+    private readonly Dictionary<string, string> correspondances = new(StringComparer.Ordinal);
+    private readonly List<string> erreurs = [];
 
     public IProcessusBuilder Systeme<TCommande>(string id, Action<IParametresBuilder>? parametres = null) where TCommande : ICommande
         => Ajouter(new NoeudSysteme(id, Appel(typeof(TCommande), parametres, id)));
@@ -14,12 +14,12 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
         var typeResultat = AppelHandler.TypeResultatRequete(typeof(TRequete));
         if (typeResultat is null)
         {
-            _erreurs.Add($"Nœud « {id} » : {typeof(TRequete).Name} doit implémenter IRequete<TResultat>.");
+            erreurs.Add($"Nœud « {id} » : {typeof(TRequete).Name} doit implémenter IRequete<TResultat>.");
             typeResultat = typeof(object);
         }
         var appel = new AppelHandler(typeof(TRequete)) { InvocateurRequete = AppelHandler.CreerInvocateur(typeResultat) };
         var noeud = new NoeudDecision(id) { Requete = appel, TypeResultat = typeResultat };
-        decision(new DecisionBuilder(noeud, appel, _erreurs));
+        decision(new DecisionBuilder(noeud, appel, erreurs));
         VerifierParametres(appel, id);
         return Ajouter(noeud);
     }
@@ -27,16 +27,16 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
     public IProcessusBuilder Decision<T>(string id, Variable<T> variable, Action<IDecisionBuilder> decision)
     {
         var noeud = new NoeudDecision(id) { LectureVariable = v => v.Lire(variable), TypeResultat = typeof(T) };
-        decision(new DecisionBuilder(noeud, null, _erreurs));
+        decision(new DecisionBuilder(noeud, null, erreurs));
         return Ajouter(noeud);
     }
 
     public IProcessusBuilder Interactif(string id, string codeTache, string codeRole, Action<IInteractifBuilder>? tache = null)
     {
-        if (string.IsNullOrWhiteSpace(codeTache)) _erreurs.Add($"Nœud « {id} » : le code de tâche est vide.");
-        if (string.IsNullOrWhiteSpace(codeRole)) _erreurs.Add($"Nœud « {id} » : le code de rôle est vide.");
+        if (string.IsNullOrWhiteSpace(codeTache)) erreurs.Add($"Nœud « {id} » : le code de tâche est vide.");
+        if (string.IsNullOrWhiteSpace(codeRole)) erreurs.Add($"Nœud « {id} » : le code de rôle est vide.");
         var noeud = new NoeudInteractif(id, codeTache, codeRole);
-        tache?.Invoke(new InteractifBuilder(this, noeud, _erreurs));
+        tache?.Invoke(new InteractifBuilder(this, noeud, erreurs));
         return Ajouter(noeud);
     }
 
@@ -44,7 +44,7 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
     {
         var noeud = new NoeudAttenteSignal(id);
         noeud.Signaux[signal] = null;
-        attente?.Invoke(new AttenteSignalBuilder(noeud, _erreurs));
+        attente?.Invoke(new AttenteSignalBuilder(noeud, erreurs));
         return Ajouter(noeud);
     }
 
@@ -65,7 +65,7 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
 
     private ProcessusBuilder AttenteTemps(NoeudAttenteTemps noeud, Action<IAttenteTempsBuilder>? attente)
     {
-        attente?.Invoke(new AttenteTempsBuilder(noeud, _erreurs));
+        attente?.Invoke(new AttenteTempsBuilder(noeud, erreurs));
         return Ajouter(noeud);
     }
 
@@ -80,9 +80,9 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
 
     public IProcessusBuilder Aller(string noeud)
     {
-        var precedent = _noeuds.LastOrDefault();
+        var precedent = noeuds.LastOrDefault();
         if (precedent is null || !precedent.ExigeSuivant)
-            _erreurs.Add($"Aller(« {noeud} ») doit suivre un nœud qui a une suite (ni décision, ni fin).");
+            erreurs.Add($"Aller(« {noeud} ») doit suivre un nœud qui a une suite (ni décision, ni fin).");
         else
         {
             precedent.Suivant = noeud;
@@ -93,7 +93,7 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
 
     public IProcessusBuilder Correspondance(string ancienNoeud, string nouveauNoeud)
     {
-        _correspondances[ancienNoeud] = nouveauNoeud;
+        correspondances[ancienNoeud] = nouveauNoeud;
         return this;
     }
 
@@ -108,37 +108,37 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
     private void VerifierParametres(AppelHandler appel, string id)
     {
         foreach (var manquant in appel.ParametresManquants())
-            _erreurs.Add($"Nœud « {id} » : le paramètre obligatoire « {manquant} » de {appel.Type.Name} n'est pas fourni.");
+            erreurs.Add($"Nœud « {id} » : le paramètre obligatoire « {manquant} » de {appel.Type.Name} n'est pas fourni.");
     }
 
     private ProcessusBuilder Ajouter(Noeud noeud)
     {
-        if (string.IsNullOrWhiteSpace(noeud.Id)) _erreurs.Add("Un nœud n'a pas d'identifiant.");
-        _noeuds.Add(noeud);
+        if (string.IsNullOrWhiteSpace(noeud.Id)) erreurs.Add("Un nœud n'a pas d'identifiant.");
+        noeuds.Add(noeud);
         return this;
     }
 
     public DefinitionProcessus Construire()
     {
-        var erreurs = new List<string>(_erreurs);
-        if (_noeuds.Count == 0) erreurs.Add("La définition n'a aucun nœud.");
+        var erreurs = new List<string>(this.erreurs);
+        if (noeuds.Count == 0) erreurs.Add("La définition n'a aucun nœud.");
 
-        foreach (var double_ in _noeuds.GroupBy(n => n.Id, StringComparer.Ordinal).Where(g => g.Count() > 1))
+        foreach (var double_ in noeuds.GroupBy(n => n.Id, StringComparer.Ordinal).Where(g => g.Count() > 1))
             erreurs.Add($"L'identifiant « {double_.Key} » est utilisé par {double_.Count()} nœuds.");
 
         // Enchaînement implicite : un nœud mène au suivant dans le texte.
-        for (var i = 0; i < _noeuds.Count; i++)
+        for (var i = 0; i < noeuds.Count; i++)
         {
-            var noeud = _noeuds[i];
+            var noeud = noeuds[i];
             if (!noeud.ExigeSuivant || noeud.Suivant is not null) continue;
-            if (i + 1 < _noeuds.Count) noeud.Suivant = _noeuds[i + 1].Id;
+            if (i + 1 < noeuds.Count) noeud.Suivant = noeuds[i + 1].Id;
             else erreurs.Add($"Le nœud « {noeud.Id} » est le dernier et n'est pas une fin.");
         }
 
         var parId = new Dictionary<string, Noeud>(StringComparer.Ordinal);
-        foreach (var noeud in _noeuds) parId.TryAdd(noeud.Id, noeud);
+        foreach (var noeud in noeuds) parId.TryAdd(noeud.Id, noeud);
 
-        foreach (var noeud in _noeuds)
+        foreach (var noeud in noeuds)
         {
             foreach (var cible in noeud.Cibles.Where(c => !parId.ContainsKey(c)).Distinct())
                 erreurs.Add($"Le nœud « {noeud.Id} » mène à « {cible} », qui n'existe pas.");
@@ -149,29 +149,29 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
                 erreurs.Add($"Le nœud « {noeud.Id} » est assigné au compléteur de « {source} », qui n'est pas un nœud interactif de la définition.");
         }
 
-        foreach (var (ancien, nouveau) in _correspondances)
+        foreach (var (ancien, nouveau) in correspondances)
         {
             if (parId.ContainsKey(ancien)) erreurs.Add($"Correspondance : « {ancien} » est encore un nœud de la définition.");
-            if (!parId.ContainsKey(nouveau) && !_correspondances.ContainsKey(nouveau))
+            if (!parId.ContainsKey(nouveau) && !correspondances.ContainsKey(nouveau))
                 erreurs.Add($"Correspondance : « {ancien} » mène à « {nouveau} », qui n'existe pas.");
         }
 
-        if (_noeuds.Count > 0)
+        if (noeuds.Count > 0)
         {
-            var atteints = Atteignables([_noeuds[0].Id], n => parId.TryGetValue(n, out var x) ? x.Cibles : []);
-            foreach (var noeud in _noeuds.Where(n => !atteints.Contains(n.Id)))
+            var atteints = Atteignables([noeuds[0].Id], n => parId.TryGetValue(n, out var x) ? x.Cibles : []);
+            foreach (var noeud in noeuds.Where(n => !atteints.Contains(n.Id)))
                 erreurs.Add($"Le nœud « {noeud.Id} » est inatteignable.");
 
             // Chaque nœud doit pouvoir aboutir à une fin : on remonte depuis les fins.
-            var entrants = _noeuds.SelectMany(n => n.Cibles.Select(c => (Cible: c, Source: n.Id)))
+            var entrants = noeuds.SelectMany(n => n.Cibles.Select(c => (Cible: c, Source: n.Id)))
                 .ToLookup(x => x.Cible, x => x.Source, StringComparer.Ordinal);
-            var aboutissent = Atteignables(_noeuds.OfType<NoeudFin>().Select(f => f.Id), n => entrants[n]);
-            foreach (var noeud in _noeuds.Where(n => atteints.Contains(n.Id) && !aboutissent.Contains(n.Id)))
+            var aboutissent = Atteignables(noeuds.OfType<NoeudFin>().Select(f => f.Id), n => entrants[n]);
+            foreach (var noeud in noeuds.Where(n => atteints.Contains(n.Id) && !aboutissent.Contains(n.Id)))
                 erreurs.Add($"Le nœud « {noeud.Id} » n'aboutit à aucune fin.");
         }
 
         if (erreurs.Count > 0) throw new DefinitionInvalideException(cle, erreurs);
-        return new DefinitionProcessus(cle, _noeuds, parId, _correspondances);
+        return new DefinitionProcessus(cle, noeuds, parId, correspondances);
     }
 
     private static HashSet<string> Atteignables(IEnumerable<string> departs, Func<string, IEnumerable<string>> voisins)
@@ -189,13 +189,13 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
 
     private sealed class ParametresBuilder(AppelHandler appel) : IParametresBuilder
     {
-        public IParametresBuilder Valeur<T>(Parametre<T> parametre, T valeur)
+        public IParametresBuilder Parametre<T>(Parametre<T> parametre, T valeur)
         {
             appel.Affecter(parametre.Nom, _ => valeur);
             return this;
         }
 
-        public IParametresBuilder Variable<T>(Parametre<T> parametre, Variable<T> variable)
+        public IParametresBuilder Parametre<T>(Parametre<T> parametre, Variable<T> variable)
         {
             appel.Affecter(parametre.Nom, v => v.Lire(variable));
             return this;
@@ -219,13 +219,13 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
             return this;
         }
 
-        public IDecisionBuilder Valeur<T>(Parametre<T> parametre, T valeur)
+        public IDecisionBuilder Parametre<T>(Parametre<T> parametre, T valeur)
         {
             Appel()?.Affecter(parametre.Nom, _ => valeur);
             return this;
         }
 
-        public IDecisionBuilder Variable<T>(Parametre<T> parametre, Variable<T> variable)
+        public IDecisionBuilder Parametre<T>(Parametre<T> parametre, Variable<T> variable)
         {
             Appel()?.Affecter(parametre.Nom, v => v.Lire(variable));
             return this;

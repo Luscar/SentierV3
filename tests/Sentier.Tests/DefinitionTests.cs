@@ -22,7 +22,7 @@ public class DefinitionTests
     [Fact]
     public void Parametre_obligatoire_non_fourni()
         => Assert.Contains("« langue »", Assert.Single(Erreurs(p => p
-            .Systeme<EnvoyerAvis>("notifier", a => a.Valeur(EnvoyerAvis.Modele, "X"))
+            .Systeme<EnvoyerAvis>("notifier", a => a.Parametre(EnvoyerAvis.MODELE, "X"))
             .Fin("fin"))));
 
     [Fact]

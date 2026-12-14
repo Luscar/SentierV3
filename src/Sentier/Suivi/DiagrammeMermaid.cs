@@ -6,7 +6,7 @@ namespace Sentier;
 /// <summary>Rend une définition en flowchart Mermaid. Les nœuds reçoivent un identifiant neutre ; le leur est dans le libellé.</summary>
 internal static class DiagrammeMermaid
 {
-    private const string Styles = """
+    private const string STYLES = """
             classDef visite fill:#e6f4ea,stroke:#34a853,color:#000
             classDef courant fill:#fde293,stroke:#e37400,stroke-width:3px,color:#000
         """;
@@ -34,7 +34,7 @@ internal static class DiagrammeMermaid
             Ecrire(sortie, definition, $"i{i}n", "        ", courant, visites);
             sortie.Append("    end\n");
         }
-        sortie.Append(Styles).Append('\n');
+        sortie.Append(STYLES).Append('\n');
         return sortie.ToString();
     }
 

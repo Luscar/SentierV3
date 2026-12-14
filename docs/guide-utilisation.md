@@ -169,7 +169,7 @@ Le moteur ne gère aucune transaction. Chaque appel au moteur doit se faire dans
 using var portee = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
 var idDemande = await demandes.CreerAsync(saisie, ct);
-await moteur.DemarrerAsync(new DemandeDemarrage(DemandeRemboursement.CleDefinition, idDemande, $"REMB-{idDemande}", utilisateur), ct);
+await moteur.DemarrerAsync(new DemandeDemarrage(DemandeRemboursement.CLE_DEFINITION, idDemande, $"REMB-{idDemande}", utilisateur), ct);
 
 portee.Complete();
 ```
@@ -197,22 +197,22 @@ Une classe par processus. `Cle` est le code du type de processus, conservé avec
 ```csharp
 public sealed class DemandeRemboursement : IDefinitionProcessus
 {
-    public const string CleDefinition = "DemRemb";
+    public const string CLE_DEFINITION = "DemRemb";
 
-    public static readonly Variable<decimal> Montant = Variable.Decimal("montant");
-    public static readonly Variable<string> Langue = Variable.Texte("langue");
-    public static readonly Variable<string> NoteApprobateur = Variable.Texte("noteApprobateur");
-    public static readonly Variable<bool> PaiementEmis = Variable.Booleen("paiementEmis");
+    public static readonly Variable<decimal> MONTANT = Variable.Decimal("montant");
+    public static readonly Variable<string> LANGUE = Variable.Texte("langue");
+    public static readonly Variable<string> NOTE_APPROBATEUR = Variable.Texte("noteApprobateur");
+    public static readonly Variable<bool> PAIEMENT_EMIS = Variable.Booleen("paiementEmis");
 
     public string Cle => CleDefinition;
 
     public void Definir(IProcessusBuilder p) => p
         .Systeme<EnregistrerDemande>("enregistrer")
         .Systeme<EnvoyerCourriel>("accuser-reception", a => a
-            .Valeur(EnvoyerCourriel.Modele, "ACCUSE_RECEPTION")
-            .Variable(EnvoyerCourriel.Langue, Langue))
+            .Parametre(EnvoyerCourriel.MODELE, "ACCUSE_RECEPTION")
+            .Parametre(EnvoyerCourriel.LANGUE, LANGUE))
         .Decision<ExigeApprobation>("a-approuver", d => d
-            .Valeur(ExigeApprobation.Seuil, 500m)
+            .Parametre(ExigeApprobation.SEUIL, 500m)
             .Si(true, "approbation")
             .Sinon("paiement"))
         .Interactif("approbation", "APPROB_REMB", "GESTIONNAIRE", t => t
@@ -220,7 +220,7 @@ public sealed class DemandeRemboursement : IDefinitionProcessus
             .Apres<ConsignerApprobation>()
             .Sur("refusee", "fin-refusee")
             .Sur("a-corriger", "enregistrer"))
-        .SousProcessus("paiement", Paiement.CleDefinition, s => s
+        .SousProcessus("paiement", Paiement.CLE_DEFINITION, s => s
             .Sur("echec", "fin-refusee"))
         .AttenteSignal("attente-confirmation", "paiement-confirme", s => s
             .Signal("paiement-rejete", "fin-refusee"))
@@ -232,12 +232,12 @@ public sealed class DemandeRemboursement : IDefinitionProcessus
 
 public sealed class Paiement : IDefinitionProcessus
 {
-    public const string CleDefinition = "Paiement";
+    public const string CLE_DEFINITION = "Paiement";
     public string Cle => CleDefinition;
 
     public void Definir(IProcessusBuilder p) => p
         .Systeme<EmettrePaiement>("emettre")
-        .Decision("resultat", DemandeRemboursement.PaiementEmis, d => d
+        .Decision("resultat", DemandeRemboursement.PAIEMENT_EMIS, d => d
             .Si(true, "emis")
             .Sinon("echec"))
         .Fin("emis")
@@ -270,7 +270,7 @@ public sealed class Paiement : IDefinitionProcessus
 
 ```csharp
 p.AttenteTemps<DateLimiteContestation>("delai-contestation",
-    prm => prm.Variable(DateLimiteContestation.DateAvis, DateAvis),
+    prm => prm.Parametre(DateLimiteContestation.DateAvis, DateAvis),
     t => t.SurInterruption("fin-interrompue"));
 ```
 
@@ -320,14 +320,14 @@ Retour en correction après un refus, assigné au correcteur plutôt qu'à l'aut
 **Groupe de corrélation.** Une attente de signal peut s'abonner à un groupe : un seul envoi au groupe atteint alors toutes les instances abonnées (section 6.4).
 
 ```csharp
-public static readonly Variable<string> GroupeBlocage = Variable.Texte("groupeBlocage");
+public static readonly Variable<string> GROUPE_BLOCAGE = Variable.Texte("groupeBlocage");
 
-.Systeme<TrouverBlocage>("trouver-blocage")                    // écrit GroupeBlocage
+.Systeme<TrouverBlocage>("trouver-blocage")                    // écrit GROUPE_BLOCAGE
 .Decision<CotisationEstBloquee>("cotisation-bloquee", d => d
     .Si(true, "attente-deblocage")
     .Sinon("cotiser"))
 .AttenteSignal("attente-deblocage", "cotisation-debloquee", s => s
-    .Groupe(GroupeBlocage)
+    .Groupe(GROUPE_BLOCAGE)
     .Echeance(TimeSpan.FromDays(30), "cotisation-bloquee"))    // filet : revérifie le blocage
 .Systeme<Cotiser>("cotiser")
 ```
@@ -416,14 +416,14 @@ Une commande est une classe qui implémente `ICommande`. Ses dépendances arrive
 ```csharp
 public sealed class EnvoyerCourriel(IServiceCourriel courriels) : ICommande
 {
-    public static readonly Parametre<string> Modele = Parametre.Texte("modele");
-    public static readonly Parametre<string> Langue = Parametre.Texte("langue").Facultatif();
+    public static readonly Parametre<string> MODELE = Parametre.Texte("modele");
+    public static readonly Parametre<string> LANGUE = Parametre.Texte("langue").Facultatif();
 
     public Task ExecuterAsync(ContexteCommande contexte, CancellationToken cancellationToken)
         => courriels.EnvoyerAsync(
             contexte.IdAffaire,
-            contexte.Parametres.Lire(Modele)!,
-            contexte.Parametres.Lire(Langue) ?? "fr",
+            contexte.Parametres.Lire(MODELE)!,
+            contexte.Parametres.Lire(LANGUE) ?? "fr",
             cancellationToken);
 }
 ```
@@ -446,12 +446,12 @@ Un paramètre se déclare une seule fois, en constante statique sur la classe du
 - Un paramètre est obligatoire par défaut : une définition qui appelle la commande sans le fournir est refusée à la validation.
 - `.Facultatif()` le rend facultatif : absent, il se lit à la valeur par défaut du type.
 
-La définition fournit la valeur de deux façons :
+La définition fournit la valeur avec `Parametre`, en deux surcharges :
 
 ```csharp
 .Systeme<EnvoyerCourriel>("accuser-reception", a => a
-    .Valeur(EnvoyerCourriel.Modele, "ACCUSE_RECEPTION")            // valeur fixe
-    .Variable(EnvoyerCourriel.Langue, DemandeRemboursement.Langue)) // lue de l'instance au moment de l'appel
+    .Parametre(EnvoyerCourriel.MODELE, "ACCUSE_RECEPTION")            // valeur fixe
+    .Parametre(EnvoyerCourriel.LANGUE, DemandeRemboursement.LANGUE)) // lue de l'instance au moment de l'appel
 ```
 
 Le compilateur vérifie que le type de la valeur ou de la variable est celui du paramètre. La même commande peut ainsi servir à plusieurs nœuds et à plusieurs processus avec des paramètres différents.
@@ -463,8 +463,8 @@ public sealed class EmettrePaiement(IServicePaiements paiements) : ICommande
 {
     public async Task ExecuterAsync(ContexteCommande contexte, CancellationToken cancellationToken)
     {
-        var emis = await paiements.EmettreAsync(contexte.IdAffaire, contexte.Variables.Lire(DemandeRemboursement.Montant), cancellationToken);
-        contexte.Variables.Ecrire(DemandeRemboursement.PaiementEmis, emis);
+        var emis = await paiements.EmettreAsync(contexte.IdAffaire, contexte.Variables.Lire(DemandeRemboursement.MONTANT), cancellationToken);
+        contexte.Variables.Ecrire(DemandeRemboursement.PAIEMENT_EMIS, emis);
     }
 }
 ```
@@ -484,10 +484,10 @@ Une requête implémente `IRequete<TResultat>`. Elle lit et retourne une valeur,
 ```csharp
 public sealed class ExigeApprobation : IRequete<bool>
 {
-    public static readonly Parametre<decimal> Seuil = Parametre.Decimal("seuil");
+    public static readonly Parametre<decimal> SEUIL = Parametre.Decimal("seuil");
 
     public Task<bool> ExecuterAsync(ContexteRequete contexte, CancellationToken cancellationToken)
-        => Task.FromResult(contexte.Variables.Lire(DemandeRemboursement.Montant) > contexte.Parametres.Lire(Seuil));
+        => Task.FromResult(contexte.Variables.Lire(DemandeRemboursement.MONTANT) > contexte.Parametres.Lire(SEUIL));
 }
 ```
 
@@ -495,7 +495,7 @@ Dans la définition, les paramètres et les branches se déclarent ensemble :
 
 ```csharp
 .Decision<ExigeApprobation>("a-approuver", d => d
-    .Valeur(ExigeApprobation.Seuil, 500m)
+    .Parametre(ExigeApprobation.SEUIL, 500m)
     .Si(true, "approbation")
     .Sinon("paiement"))
 ```
@@ -521,11 +521,11 @@ L'application appelle `IMoteurSentier`, toujours dans un `TransactionScope` (sec
 
 ```csharp
 var etat = await moteur.DemarrerAsync(
-    new DemandeDemarrage(DemandeRemboursement.CleDefinition, IdAffaire: 42, CleCorrelation: "REMB-42", Acteur: "alice")
+    new DemandeDemarrage(DemandeRemboursement.CLE_DEFINITION, IdAffaire: 42, CleCorrelation: "REMB-42", Acteur: "alice")
     {
         Donnees = new Donnees()
-            .Avec(DemandeRemboursement.Montant, 750m)
-            .Avec(DemandeRemboursement.Langue, "fr"),
+            .Avec(DemandeRemboursement.MONTANT, 750m)
+            .Avec(DemandeRemboursement.LANGUE, "fr"),
         AssignerPremiereTache = true,
     }, ct);
 ```
@@ -541,9 +541,9 @@ Chaque appel retourne un `EtatInstance` ; `ObtenirEtatAsync(cleCorrelation)` le 
 | Propriété | Contenu |
 |---|---|
 | `IdInstance` | L'instance de tête : le numéro de processus. |
-| `Statut`, `EnCours`, `NomFin` | `EnCours`, `Terminee` ou `Annulee`, et le nom de la fin atteinte. |
+| `Statut`, `EnCours`, `NomFin` | `EN_COURS`, `TERMINEE` ou `ANNULEE`, et le nom de la fin atteinte. |
 | `IdInstanceActive`, `CleDefinitionActive` | L'instance qui porte le nœud actif : la tête ou un sous-processus. |
-| `NoeudCourant`, `TypeAttente` | Où l'instance est arrêtée, et sur quoi (`Tache`, `Signal`, `Temps`). |
+| `NoeudCourant`, `TypeAttente` | Où l'instance est arrêtée, et sur quoi (`TACHE`, `SIGNAL`, `TEMPS`). |
 | `CodeTache`, `RefTache` | La tâche attendue. |
 | `DateEcheance` | L'échéance attendue : attente de temps, ou escalade d'une tâche ou d'une attente de signal. |
 | `GroupeSignal` | Le groupe de corrélation auquel l'instance est abonnée. |
@@ -560,7 +560,7 @@ await moteur.CompleterTacheAsync(refTache, "bob", cancellationToken: ct);
 
 // transition nommée, avec des données versées dans les variables
 await moteur.CompleterTacheAsync(refTache, "bob", "refusee",
-    new Donnees().Avec(DemandeRemboursement.NoteApprobateur, "Pièce manquante"), ct);
+    new Donnees().Avec(DemandeRemboursement.NOTE_APPROBATEUR, "Pièce manquante"), ct);
 ```
 
 - Les données sont versées dans les variables avant la commande `Apres`.
@@ -590,7 +590,7 @@ var debloquees = await moteur.SignalerGroupeAsync("BLOCAGE-COTISATION:employeur-
 await moteur.SignalerAsync("REMB-42", "paiement-confirme", "systeme-bancaire",
     variables: new Dictionary<string, object?>
     {
-        [DemandeRemboursement.NoteApprobateur.Nom] = "Paiement reçu",
+        [DemandeRemboursement.NOTE_APPROBATEUR.Nom] = "Paiement reçu",
         ["montant-verse"] = 750m,
     },
     cancellationToken: ct);
@@ -639,7 +639,7 @@ if (!resultat.Traitee) { /* l'instance n'était pas arrêtée sur cette attente 
 await moteur.AnnulerAsync("REMB-42", "chef", ct);
 ```
 
-L'annulation touche tout l'arbre : l'instance de tête et ses sous-processus en cours passent à `Annulee`, la tâche ouverte est annulée dans le bassin, et les écouteurs sont avisés pour chaque instance. Si l'historique est actif, chaque instance annulée y reçoit un événement `ANNULATION` sur son nœud courant.
+L'annulation touche tout l'arbre : l'instance de tête et ses sous-processus en cours passent à `ANNULEE`, la tâche ouverte est annulée dans le bassin, et les écouteurs sont avisés pour chaque instance. Si l'historique est actif, chaque instance annulée y reçoit un événement `ANNULATION` sur son nœud courant.
 
 ### 6.8 Appels simultanés
 
@@ -654,9 +654,9 @@ public sealed class CloreDemande(IDepotDemandes demandes) : IEcouteurFinProcessu
 {
     public Task SurFinAsync(FinProcessus fin, CancellationToken cancellationToken)
     {
-        if (fin.EstSousProcessus || fin.CleDefinition != DemandeRemboursement.CleDefinition) return Task.CompletedTask;
+        if (fin.EstSousProcessus || fin.CleDefinition != DemandeRemboursement.CLE_DEFINITION) return Task.CompletedTask;
 
-        return fin.Statut == StatutInstance.Annulee
+        return fin.Statut == StatutInstance.ANNULEE
             ? demandes.MarquerAnnuleeAsync(fin.IdAffaire, cancellationToken)
             : demandes.MarquerCloseAsync(fin.IdAffaire, fin.NomFin!, cancellationToken);
     }
@@ -822,9 +822,9 @@ Un handler se teste sans moteur : construisez le contexte à la main.
 var contexte = new ContexteRequete
 {
     IdInstance = 1, IdAffaire = 42, CleCorrelation = "REMB-42",
-    CleDefinition = DemandeRemboursement.CleDefinition, Noeud = "a-approuver", Acteur = "test",
-    Variables = new Variables().Ecrire(DemandeRemboursement.Montant, 750m),
-    Parametres = new Parametres().Avec(ExigeApprobation.Seuil, 500m),
+    CleDefinition = DemandeRemboursement.CLE_DEFINITION, Noeud = "a-approuver", Acteur = "test",
+    Variables = new Variables().Ecrire(DemandeRemboursement.MONTANT, 750m),
+    Parametres = new Parametres().Avec(ExigeApprobation.SEUIL, 500m),
 };
 
 Assert.True(await new ExigeApprobation().ExecuterAsync(contexte, CancellationToken.None));
@@ -847,9 +847,9 @@ var moteur = new MoteurSentier(
     new RegistreDefinitions([new DemandeRemboursement(), new Paiement()]),
     bd, resolveur, bassinDeTest, [], options, horlogeDeTest);
 
-var etat = await moteur.DemarrerAsync(new DemandeDemarrage(DemandeRemboursement.CleDefinition, 42, "REMB-42", "alice")
+var etat = await moteur.DemarrerAsync(new DemandeDemarrage(DemandeRemboursement.CLE_DEFINITION, 42, "REMB-42", "alice")
 {
-    Donnees = new Donnees().Avec(DemandeRemboursement.Montant, 750m),
+    Donnees = new Donnees().Avec(DemandeRemboursement.MONTANT, 750m),
 });
 
 Assert.Equal("approbation", etat.NoeudCourant);

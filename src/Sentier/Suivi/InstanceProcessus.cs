@@ -17,7 +17,7 @@ public sealed record InstanceProcessus
     public required string NoeudCourant { get; init; }
     public required StatutInstance Statut { get; init; }
     public string? NomFin { get; init; }
-    public bool EnCours => Statut == StatutInstance.EnCours;
+    public bool EnCours => Statut == StatutInstance.EN_COURS;
     public bool EstTete => IdInstanceParent is null;
     public TypeAttente? TypeAttente { get; init; }
     public long? RefTache { get; init; }

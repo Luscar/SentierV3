@@ -36,7 +36,7 @@ public class AutofacTests
         var moteur = scope.Resolve<IMoteurSentier>();
         var etat = await moteur.DemarrerAsync(new DemandeDemarrage("DeclOrign", 7, "cle", "alice")
         {
-            Donnees = new Donnees().Avec(DeclarationOriginale.Langue, "fr").Avec(DeclarationOriginale.Montant, 2000m),
+            Donnees = new Donnees().Avec(DeclarationOriginale.LANGUE, "fr").Avec(DeclarationOriginale.MONTANT, 2000m),
         });
 
         Assert.Equal("verification", etat.NoeudCourant);

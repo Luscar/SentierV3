@@ -129,7 +129,7 @@ public sealed class CloreDemande(IDepotDemandes demandes) : IEcouteurFinProcessu
 {
     public Task SurFinAsync(FinProcessus fin, CancellationToken cancellationToken)
     {
-        if (fin.EstSousProcessus || fin.CleDefinition != DemandeRemboursement.CleDefinition) return Task.CompletedTask;
+        if (fin.EstSousProcessus || fin.CleDefinition != DemandeRemboursement.CLE_DEFINITION) return Task.CompletedTask;
         return demandes.MarquerCloseAsync(fin.IdAffaire, fin.NomFin, cancellationToken);
     }
 }
@@ -249,10 +249,10 @@ Une commande (`ICommande`) ou une requête (`IRequete<TResultat>`) est une class
 ```csharp
 public sealed class EnvoyerCourriel(IServiceCourriel courriels) : ICommande
 {
-    public static readonly Parametre<string> Modele = Parametre.Texte("modele");
+    public static readonly Parametre<string> MODELE = Parametre.Texte("modele");
 
     public Task ExecuterAsync(ContexteCommande contexte, CancellationToken cancellationToken)
-        => courriels.EnvoyerAsync(contexte.IdAffaire, contexte.Parametres.Lire(Modele)!, cancellationToken);
+        => courriels.EnvoyerAsync(contexte.IdAffaire, contexte.Parametres.Lire(MODELE)!, cancellationToken);
 }
 ```
 

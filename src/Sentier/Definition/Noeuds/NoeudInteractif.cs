@@ -13,7 +13,7 @@ internal sealed class NoeudInteractif(string id, string codeTache, string codeRo
     public bool Revision { get; set; }
     public override Escalade? EscaladeDuNoeud => Escalade;
 
-    public override TypeAttente? Attente => TypeAttente.Tache;
+    public override TypeAttente? Attente => TypeAttente.TACHE;
 
     public override IEnumerable<string> Cibles => base.Cibles.Concat(Transitions.Values).Concat(Escalade is null ? [] : [Escalade.Noeud]);
 }

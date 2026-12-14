@@ -8,5 +8,5 @@ internal sealed class NoeudAttenteTemps(string id) : Noeud(id)
     /// <summary>Requête <see cref="IRequete{DateTime}"/> qui fournit l'échéance.</summary>
     public AppelHandler? Requete { get; init; }
 
-    public override TypeAttente? Attente => TypeAttente.Temps;
+    public override TypeAttente? Attente => TypeAttente.TEMPS;
 }
