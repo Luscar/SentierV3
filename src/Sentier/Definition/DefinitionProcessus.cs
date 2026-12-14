@@ -3,15 +3,15 @@ namespace Sentier;
 /// <summary>Définition construite et validée ; immuable.</summary>
 public sealed class DefinitionProcessus
 {
-    private readonly Dictionary<string, Noeud> _parId;
-    private readonly Dictionary<string, string> _correspondances;
+    private readonly Dictionary<string, Noeud> parId;
+    private readonly Dictionary<string, string> correspondances;
 
     internal DefinitionProcessus(string cle, List<Noeud> noeuds, Dictionary<string, Noeud> parId, Dictionary<string, string> correspondances)
     {
         Cle = cle;
         ListeNoeuds = noeuds.ToArray();
-        _parId = parId;
-        _correspondances = new(correspondances, StringComparer.Ordinal);
+        this.parId = parId;
+        this.correspondances = new(correspondances, StringComparer.Ordinal);
     }
 
     public string Cle { get; }
@@ -21,19 +21,19 @@ public sealed class DefinitionProcessus
 
     internal IReadOnlyList<Noeud> ListeNoeuds { get; }
 
-    internal IReadOnlyDictionary<string, string> Correspondances => _correspondances;
+    internal IReadOnlyDictionary<string, string> Correspondances => correspondances;
 
     internal string Debut => ListeNoeuds[0].Id;
 
-    internal Noeud Noeud(string id) => _parId.TryGetValue(id, out var noeud) ? noeud : throw new NoeudInconnuException(Cle, id);
+    internal Noeud Noeud(string id) => parId.TryGetValue(id, out var noeud) ? noeud : throw new NoeudInconnuException(Cle, id);
 
     /// <summary>Résout un identifiant de nœud conservé avec une instance, en suivant les correspondances.</summary>
     internal string? Resoudre(string id)
     {
-        for (var i = 0; i <= _correspondances.Count; i++)
+        for (var i = 0; i <= correspondances.Count; i++)
         {
-            if (_parId.ContainsKey(id)) return id;
-            if (!_correspondances.TryGetValue(id, out var nouveau)) return null;
+            if (parId.ContainsKey(id)) return id;
+            if (!correspondances.TryGetValue(id, out var nouveau)) return null;
             id = nouveau;
         }
         return null;

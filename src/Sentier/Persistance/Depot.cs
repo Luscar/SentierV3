@@ -182,8 +182,8 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
                 CleCorrelation = cleCorrelation,
                 CleDefinition = cleDefinition,
                 Noeud = noeud,
-                Echeance = MoteurSentier.TransitionEcheance,
-                Repositionnement = MoteurSentier.TransitionRepositionnement,
+                Echeance = MoteurSentier.TRANSITION_ECHEANCE,
+                Repositionnement = MoteurSentier.TRANSITION_REPOSITIONNEMENT,
             }, ct))
             .FirstOrDefault();
 

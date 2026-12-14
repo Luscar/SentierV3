@@ -7,7 +7,7 @@ namespace Sentier;
 /// <summary>Pages HTML autonomes du suivi : les détails d'une définition ou d'une instance, avec leur diagramme Mermaid.</summary>
 internal static class PageHtml
 {
-    private const string Css = """
+    private const string CSS = """
         body { font-family: system-ui, sans-serif; margin: 2rem; color: #1f2328; background: #fff; }
         h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
         table { border-collapse: collapse; margin: .5rem 0; }
@@ -131,7 +131,7 @@ internal static class PageHtml
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{{E(titre)}}</title>
         <style>
-        {{Css}}
+        {{CSS}}
         </style>
         </head>
         <body>

@@ -15,7 +15,7 @@ public sealed class DeclarationOriginale : IDefinitionProcessus
         .Systeme<EnvoyerAvis>("notifier", a => a
             .Parametre(EnvoyerAvis.Modele, "AVIS_RECEPTION")
             .Parametre(EnvoyerAvis.Langue, Langue))
-        .SousProcessus("identification", Identification.CleDefinition)
+        .SousProcessus("identification", Identification.CLE_DEFINITION)
         .Decision<DoitEtreVerifiee>("a-verifier", d => d
             .Si(true, "verification")
             .Sinon("comptabilisation"))
@@ -24,7 +24,7 @@ public sealed class DeclarationOriginale : IDefinitionProcessus
             .Apres<ConsignerVerification>()
             .Sur("refusee", "valider")
             .Sur("doublon", "fin-doublon"))
-        .SousProcessus("comptabilisation", Comptabilisation.CleDefinition)
+        .SousProcessus("comptabilisation", Comptabilisation.CLE_DEFINITION)
         .AttenteSignal("attente-paiement", "paiement-recu", s => s
             .Signal("paiement-refuse", "fin-annulee"))
         .AttenteTemps("delai-grace", TimeSpan.FromDays(2))

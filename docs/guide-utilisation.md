@@ -169,7 +169,7 @@ Le moteur ne gère aucune transaction. Chaque appel au moteur doit se faire dans
 using var portee = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
 var idDemande = await demandes.CreerAsync(saisie, ct);
-await moteur.DemarrerAsync(new DemandeDemarrage(DemandeRemboursement.CleDefinition, idDemande, $"REMB-{idDemande}", utilisateur), ct);
+await moteur.DemarrerAsync(new DemandeDemarrage(DemandeRemboursement.CLE_DEFINITION, idDemande, $"REMB-{idDemande}", utilisateur), ct);
 
 portee.Complete();
 ```
@@ -197,7 +197,7 @@ Une classe par processus. `Cle` est le code du type de processus, conservé avec
 ```csharp
 public sealed class DemandeRemboursement : IDefinitionProcessus
 {
-    public const string CleDefinition = "DemRemb";
+    public const string CLE_DEFINITION = "DemRemb";
 
     public static readonly Variable<decimal> Montant = Variable.Decimal("montant");
     public static readonly Variable<string> Langue = Variable.Texte("langue");
@@ -220,7 +220,7 @@ public sealed class DemandeRemboursement : IDefinitionProcessus
             .Apres<ConsignerApprobation>()
             .Sur("refusee", "fin-refusee")
             .Sur("a-corriger", "enregistrer"))
-        .SousProcessus("paiement", Paiement.CleDefinition, s => s
+        .SousProcessus("paiement", Paiement.CLE_DEFINITION, s => s
             .Sur("echec", "fin-refusee"))
         .AttenteSignal("attente-confirmation", "paiement-confirme", s => s
             .Signal("paiement-rejete", "fin-refusee"))
@@ -232,7 +232,7 @@ public sealed class DemandeRemboursement : IDefinitionProcessus
 
 public sealed class Paiement : IDefinitionProcessus
 {
-    public const string CleDefinition = "Paiement";
+    public const string CLE_DEFINITION = "Paiement";
     public string Cle => CleDefinition;
 
     public void Definir(IProcessusBuilder p) => p
@@ -521,7 +521,7 @@ L'application appelle `IMoteurSentier`, toujours dans un `TransactionScope` (sec
 
 ```csharp
 var etat = await moteur.DemarrerAsync(
-    new DemandeDemarrage(DemandeRemboursement.CleDefinition, IdAffaire: 42, CleCorrelation: "REMB-42", Acteur: "alice")
+    new DemandeDemarrage(DemandeRemboursement.CLE_DEFINITION, IdAffaire: 42, CleCorrelation: "REMB-42", Acteur: "alice")
     {
         Donnees = new Donnees()
             .Avec(DemandeRemboursement.Montant, 750m)
@@ -654,7 +654,7 @@ public sealed class CloreDemande(IDepotDemandes demandes) : IEcouteurFinProcessu
 {
     public Task SurFinAsync(FinProcessus fin, CancellationToken cancellationToken)
     {
-        if (fin.EstSousProcessus || fin.CleDefinition != DemandeRemboursement.CleDefinition) return Task.CompletedTask;
+        if (fin.EstSousProcessus || fin.CleDefinition != DemandeRemboursement.CLE_DEFINITION) return Task.CompletedTask;
 
         return fin.Statut == StatutInstance.Annulee
             ? demandes.MarquerAnnuleeAsync(fin.IdAffaire, cancellationToken)
@@ -822,7 +822,7 @@ Un handler se teste sans moteur : construisez le contexte à la main.
 var contexte = new ContexteRequete
 {
     IdInstance = 1, IdAffaire = 42, CleCorrelation = "REMB-42",
-    CleDefinition = DemandeRemboursement.CleDefinition, Noeud = "a-approuver", Acteur = "test",
+    CleDefinition = DemandeRemboursement.CLE_DEFINITION, Noeud = "a-approuver", Acteur = "test",
     Variables = new Variables().Ecrire(DemandeRemboursement.Montant, 750m),
     Parametres = new Parametres().Avec(ExigeApprobation.Seuil, 500m),
 };
@@ -847,7 +847,7 @@ var moteur = new MoteurSentier(
     new RegistreDefinitions([new DemandeRemboursement(), new Paiement()]),
     bd, resolveur, bassinDeTest, [], options, horlogeDeTest);
 
-var etat = await moteur.DemarrerAsync(new DemandeDemarrage(DemandeRemboursement.CleDefinition, 42, "REMB-42", "alice")
+var etat = await moteur.DemarrerAsync(new DemandeDemarrage(DemandeRemboursement.CLE_DEFINITION, 42, "REMB-42", "alice")
 {
     Donnees = new Donnees().Avec(DemandeRemboursement.Montant, 750m),
 });

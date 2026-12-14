@@ -10,7 +10,7 @@ public abstract class Enumeration<T> : IEquatable<T>
     where T : Enumeration<T>
 {
     // GetValue déclenche l'initialisation statique de T : les champs sont remplis quand on les lit.
-    private static readonly Lazy<IReadOnlyDictionary<string, T>> ParCode = new(() =>
+    private static readonly Lazy<IReadOnlyDictionary<string, T>> parCode = new(() =>
         typeof(T).GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
             .Where(f => f.FieldType == typeof(T))
             .Select(f => (T)f.GetValue(null)!)
@@ -28,10 +28,10 @@ public abstract class Enumeration<T> : IEquatable<T>
         Libelle = libelle;
     }
 
-    public static IEnumerable<T> Tous => ParCode.Value.Values;
+    public static IEnumerable<T> Tous => parCode.Value.Values;
 
     public static T De(string code) =>
-        ParCode.Value.TryGetValue(code, out var valeur)
+        parCode.Value.TryGetValue(code, out var valeur)
             ? valeur
             : throw new SentierException($"Le code « {code} » est inconnu pour {typeof(T).Name}.");
 

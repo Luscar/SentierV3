@@ -129,7 +129,7 @@ public sealed class CloreDemande(IDepotDemandes demandes) : IEcouteurFinProcessu
 {
     public Task SurFinAsync(FinProcessus fin, CancellationToken cancellationToken)
     {
-        if (fin.EstSousProcessus || fin.CleDefinition != DemandeRemboursement.CleDefinition) return Task.CompletedTask;
+        if (fin.EstSousProcessus || fin.CleDefinition != DemandeRemboursement.CLE_DEFINITION) return Task.CompletedTask;
         return demandes.MarquerCloseAsync(fin.IdAffaire, fin.NomFin, cancellationToken);
     }
 }

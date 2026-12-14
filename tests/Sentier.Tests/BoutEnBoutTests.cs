@@ -172,14 +172,14 @@ public class BoutEnBoutTests
     /// <summary>L'application cliente : son conteneur, sa base et ses traitements autour du moteur.</summary>
     private sealed class Application : IDisposable
     {
-        private readonly string _fichier = Path.Combine(Path.GetTempPath(), $"sentier-{Guid.NewGuid():N}.db");
-        private readonly IContainer _conteneur;
+        private readonly string fichier = Path.Combine(Path.GetTempPath(), $"sentier-{Guid.NewGuid():N}.db");
+        private readonly IContainer conteneur;
 
         public HorlogeReglable Horloge { get; } = new();
 
         public Application()
         {
-            var chaine = $"Data Source={_fichier};Pooling=False;Enlist=True;Default Timeout=10";
+            var chaine = $"Data Source={fichier};Pooling=False;Enlist=True;Default Timeout=10";
             var options = new OptionsSentier { Prefixe = "AT", Suffixe = "TAXE", HistoriqueActif = true };
             using (var connexion = new SQLiteConnection(chaine))
             {
@@ -223,14 +223,14 @@ public class BoutEnBoutTests
             builder.RegisterType<DossierPieces>().As<IDefinitionProcessus>().SingleInstance();
             builder.RegisterType<Tracer>().AsSelf();
             builder.RegisterType<EchouerSi>().AsSelf();
-            _conteneur = builder.Build();
+            conteneur = builder.Build();
         }
 
         /// <summary>Un appel de l'application : un scope, un TransactionScope, validé sauf avis contraire ou exception.</summary>
         public async Task<T> AppelAsync<T>(Func<ILifetimeScope, Task<T>> travail, bool valider = true)
         {
             // Le scope est libéré après la transaction : la connexion reste ouverte jusqu'à la validation.
-            await using var scope = _conteneur.BeginLifetimeScope();
+            await using var scope = conteneur.BeginLifetimeScope();
             using var transaction = new TransactionScope(TransactionScopeOption.RequiresNew, TransactionScopeAsyncFlowOption.Enabled);
             var resultat = await travail(scope);
             if (valider) transaction.Complete();
@@ -332,9 +332,9 @@ public class BoutEnBoutTests
 
         public void Dispose()
         {
-            _conteneur.Dispose();
+            conteneur.Dispose();
             SQLiteConnection.ClearAllPools();
-            File.Delete(_fichier);
+            File.Delete(fichier);
         }
     }
 

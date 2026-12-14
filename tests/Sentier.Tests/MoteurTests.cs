@@ -540,13 +540,13 @@ public class MoteurTests
     /// <summary>Exécute un SQL concurrent juste avant la première commande qui commence par <paramref name="avant"/>.</summary>
     private sealed class AccesBDEntrelace(IAccesBDSentier bd, string avant, string sqlConcurrent) : IAccesBDSentier
     {
-        private bool _fait;
+        private bool fait;
 
         public async Task<int> ExecuteNonQueryAsync(string requeteSQL, object? parametres = null, CancellationToken cancellationToken = default)
         {
-            if (!_fait && requeteSQL.TrimStart().StartsWith(avant))
+            if (!fait && requeteSQL.TrimStart().StartsWith(avant))
             {
-                _fait = true;
+                fait = true;
                 await bd.ExecuteNonQueryAsync(sqlConcurrent, null, cancellationToken);
             }
             return await bd.ExecuteNonQueryAsync(requeteSQL, parametres, cancellationToken);

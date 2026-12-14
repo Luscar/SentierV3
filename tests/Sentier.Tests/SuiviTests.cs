@@ -3,7 +3,7 @@ namespace Sentier.Tests;
 
 public class SuiviTests
 {
-    private static readonly IDefinitionProcessus[] SousProcessus = [new Identification(), new Comptabilisation()];
+    private static readonly IDefinitionProcessus[] sousProcessus = [new Identification(), new Comptabilisation()];
 
     [Fact]
     public async Task Verification_des_instances()
@@ -13,13 +13,13 @@ public class SuiviTests
         Assert.Empty(await banc.CreerSuivi().VerifierInstancesAsync());
 
         // Nœud renommé sans correspondance.
-        var orpheline = Assert.Single(await banc.CreerSuivi([new MoteurTests.Renommee(false), .. SousProcessus]).VerifierInstancesAsync());
+        var orpheline = Assert.Single(await banc.CreerSuivi([new MoteurTests.Renommee(false), .. sousProcessus]).VerifierInstancesAsync());
         Assert.Equal("verification", orpheline.Noeud);
         Assert.Equal("cle-1", orpheline.CleCorrelation);
         Assert.Contains("n'a pas de correspondance", orpheline.Raison);
 
         // Correspondance vers un nœud d'une autre nature : la tâche attendue ne pourrait plus être complétée.
-        orpheline = Assert.Single(await banc.CreerSuivi([new AutreNature(), .. SousProcessus]).VerifierInstancesAsync());
+        orpheline = Assert.Single(await banc.CreerSuivi([new AutreNature(), .. sousProcessus]).VerifierInstancesAsync());
         Assert.Contains("« Tâche »", orpheline.Raison);
         Assert.Contains("« Signal »", orpheline.Raison);
 
@@ -27,7 +27,7 @@ public class SuiviTests
         orpheline = Assert.Single(await banc.CreerSuivi(new Identification()).VerifierInstancesAsync());
         Assert.Contains("« DeclOrign » n'existe plus", orpheline.Raison);
 
-        Assert.Empty(await banc.CreerSuivi([new MoteurTests.Renommee(true), .. SousProcessus]).VerifierInstancesAsync());
+        Assert.Empty(await banc.CreerSuivi([new MoteurTests.Renommee(true), .. sousProcessus]).VerifierInstancesAsync());
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class SuiviTests
         await banc.Moteur.DemarrerAsync(banc.Demande("c", 10m)); // arrêtée dans le sous-processus : rien à migrer
 
         // Les orphelines ne sont pas touchées.
-        var resultat = await banc.CreerSuivi([new MoteurTests.Renommee(false), .. SousProcessus]).MigrerInstancesAsync();
+        var resultat = await banc.CreerSuivi([new MoteurTests.Renommee(false), .. sousProcessus]).MigrerInstancesAsync();
         Assert.Empty(resultat.Migrations);
         Assert.Equal(3, resultat.Orphelines.Count); // a, b, et la tête de c arrêtée sur un nœud retiré
 
@@ -57,7 +57,7 @@ public class SuiviTests
         Assert.Equal(StatutInstance.Terminee, suite.Statut);
 
         // Relancer la migration ne fait plus rien.
-        resultat = await banc.CreerSuivi([new MoteurTests.Renommee(true), .. SousProcessus]).MigrerInstancesAsync();
+        resultat = await banc.CreerSuivi([new MoteurTests.Renommee(true), .. sousProcessus]).MigrerInstancesAsync();
         Assert.Empty(resultat.Migrations);
     }
 
@@ -119,7 +119,7 @@ public class SuiviTests
     {
         using var banc = new Banc();
         banc.Options.UrlMermaid = "https://intranet.exemple/mermaid.mjs";
-        var suivi = banc.CreerSuivi([new MoteurTests.Renommee(true), .. SousProcessus]);
+        var suivi = banc.CreerSuivi([new MoteurTests.Renommee(true), .. sousProcessus]);
 
         var page = suivi.PageDefinition("DeclOrign");
         Assert.StartsWith("<!doctype html>", page);
@@ -187,7 +187,7 @@ public class SuiviTests
         await banc.Moteur.DemarrerAsync(banc.Demande());
 
         // Le nœud « verification » n'existe plus et n'a pas de correspondance : le support replace l'instance.
-        var suivi = banc.CreerSuivi([new MoteurTests.Renommee(false), .. SousProcessus]);
+        var suivi = banc.CreerSuivi([new MoteurTests.Renommee(false), .. sousProcessus]);
         Assert.Single(await suivi.VerifierInstancesAsync());
         var etat = await suivi.RepositionnerAsync("cle-1", "controle", "support");
         Assert.Equal("controle", etat.NoeudCourant);
