@@ -64,13 +64,14 @@ public class SuiviTests
     [Fact]
     public void Diagramme_d_une_definition()
     {
-        using var banc = new Banc();
-        var suivi = banc.CreerSuivi();
-        Assert.Equal(["DeclOrign", "Identif", "Compta"], suivi.ClesDefinitions);
+        // Aucune base : la visualisation ne lit que les définitions.
+        var visualisation = new VisualisationSentier(
+            new RegistreDefinitions([new DeclarationOriginale(), .. SOUS_PROCESSUS]), new OptionsSentier());
+        Assert.Equal(["DeclOrign", "Identif", "Compta"], visualisation.ClesDefinitions);
 
-        var diagramme = suivi.DiagrammeDefinition("DeclOrign");
+        var diagramme = visualisation.DiagrammeDefinition("DeclOrign");
         Assert.StartsWith("flowchart LR", diagramme);
-        Assert.StartsWith("flowchart TD", suivi.DiagrammeDefinition("DeclOrign", OrientationDiagramme.Verticale));
+        Assert.StartsWith("flowchart TD", visualisation.DiagrammeDefinition("DeclOrign", OrientationDiagramme.Verticale));
         Assert.Contains("n0[\"valider<br/>ValiderDeclaration\"]", diagramme);
         Assert.Contains("n3{\"a-verifier<br/>DoitEtreVerifiee\"}", diagramme);
         Assert.Contains("n4[/\"verification<br/>tâche VERIF\"/]", diagramme);
@@ -83,7 +84,7 @@ public class SuiviTests
         Assert.Contains("n6 -->|\"paiement-recu\"| n7", diagramme);
         Assert.Contains("n6 -->|\"paiement-refuse\"| n10", diagramme);
         Assert.DoesNotContain("classDef", diagramme);
-        Assert.Throws<DefinitionInconnueException>(() => suivi.DiagrammeDefinition("absente"));
+        Assert.Throws<DefinitionInconnueException>(() => visualisation.DiagrammeDefinition("absente"));
     }
 
     [Fact]
@@ -119,9 +120,7 @@ public class SuiviTests
     {
         using var banc = new Banc();
         banc.Options.UrlMermaid = "https://intranet.exemple/mermaid.mjs";
-        var suivi = banc.CreerSuivi([new MoteurTests.Renommee(true), .. SOUS_PROCESSUS]);
-
-        var page = suivi.PageDefinition("DeclOrign");
+        var page = banc.CreerVisualisation([new MoteurTests.Renommee(true), .. SOUS_PROCESSUS]).PageDefinition("DeclOrign");
         Assert.StartsWith("<!doctype html>", page);
         Assert.Contains("<title>Définition DeclOrign</title>", page);
         Assert.Contains("import mermaid from \"https://intranet.exemple/mermaid.mjs\"", page);
@@ -131,7 +130,7 @@ public class SuiviTests
         Assert.Contains("<td><code>controle</code></td><td>Interactif</td><td>Tâche VERIF</td><td><code>cotisee</code></td>", page);
         Assert.Contains("<td><code>verification</code></td><td><code>controle</code></td>", page); // correspondance
 
-        suivi = banc.CreerSuivi();
+        var suivi = banc.CreerSuivi();
         Assert.Null(await suivi.PageInstanceAsync("absente"));
         await banc.Moteur.DemarrerAsync(banc.Demande("x<1>", 10m)); // arrêtée dans le sous-processus
         page = (await suivi.PageInstanceAsync("x<1>"))!;

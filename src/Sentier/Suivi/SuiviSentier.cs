@@ -21,8 +21,6 @@ public sealed class SuiviSentier : ISuiviSentier
         depot = new Depot(bd, new NomsSentier(options), horloge ?? TimeProvider.System);
     }
 
-    public IReadOnlyList<string> ClesDefinitions => registre.Definitions.Select(d => d.Cle).ToArray();
-
     public async Task<IReadOnlyList<InstanceOrpheline>> VerifierInstancesAsync(CancellationToken cancellationToken = default)
     {
         var orphelines = new List<InstanceOrpheline>();
@@ -80,16 +78,11 @@ public sealed class SuiviSentier : ISuiviSentier
             .Select(l => new EvenementHistorique(l.IdInstance, l.CleDefinition, l.Noeud, l.Evenement, l.Transition, l.Acteur, l.DateEvenement))
             .ToArray();
 
-    public string DiagrammeDefinition(string cleDefinition, OrientationDiagramme orientation = OrientationDiagramme.Horizontale)
-        => DiagrammeMermaid.Definition(registre.Obtenir(cleDefinition), orientation);
-
     public async Task<string?> DiagrammeInstanceAsync(string cleCorrelation, OrientationDiagramme orientation = OrientationDiagramme.Horizontale,
         CancellationToken cancellationToken = default)
         => await ChargerArbreAsync(cleCorrelation, cancellationToken) is { } arbre
             ? await DiagrammeAsync(arbre, orientation, cancellationToken)
             : null;
-
-    public string PageDefinition(string cleDefinition) => PageHtml.Definition(registre.Obtenir(cleDefinition), options.UrlMermaid);
 
     public async Task<string?> PageInstanceAsync(string cleCorrelation, CancellationToken cancellationToken = default)
     {

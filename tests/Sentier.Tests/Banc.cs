@@ -39,6 +39,12 @@ public sealed class Banc : IDisposable
         return new SuiviSentier(registre, Bd, Options, moteur, Horloge);
     }
 
+    /// <summary>Sans base : seulement le registre et les options.</summary>
+    public VisualisationSentier CreerVisualisation(params IDefinitionProcessus[] definitions)
+        => new(new RegistreDefinitions(definitions.Length == 0
+            ? [new DeclarationOriginale(), new Identification(), new Comptabilisation()]
+            : definitions), Options);
+
     public DemandeDemarrage Demande(string cle = "cle-1", decimal montant = 5000m) => new("DeclOrign", 42, cle, "alice")
     {
         Donnees = new Donnees().Avec(DeclarationOriginale.LANGUE, "fr").Avec(DeclarationOriginale.MONTANT, montant),

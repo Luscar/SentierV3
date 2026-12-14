@@ -53,6 +53,9 @@ public sealed class ModuleSentier(Action<OptionsSentier> configurer, params Asse
             .As<IMoteurSentier>()
             .InstancePerLifetimeScope();
 
+        // Rendu des définitions (diagrammes, pages) : sans base, donc un singleton comme le registre.
+        builder.RegisterType<VisualisationSentier>().As<IVisualisationSentier>().SingleInstance();
+
         // Suivi et exploitation, à part du pilotage.
         builder.Register(c => new SuiviSentier(
                 c.Resolve<RegistreDefinitions>(),
