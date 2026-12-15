@@ -6,7 +6,7 @@ public interface IAttenteSignalBuilder
     IAttenteSignalBuilder Signal(string signal, string noeud);
 
     /// <summary>Transition nommée, que le signal peut porter.</summary>
-    IAttenteSignalBuilder Sur(string transition, string noeud);
+    IAttenteSignalBuilder Transition(string transition, string noeud);
 
     /// <summary>
     /// Abonne l'instance à un groupe de corrélation tant qu'elle attend sur ce nœud : un signal envoyé au groupe

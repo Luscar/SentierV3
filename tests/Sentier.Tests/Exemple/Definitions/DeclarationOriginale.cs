@@ -22,8 +22,8 @@ public sealed class DeclarationOriginale : IDefinitionProcessus
         .Interactif("verification", "VERIF", "VERIFICATEUR", t => t
             .Avant<PreparerVerification>()
             .Apres<ConsignerVerification>()
-            .Sur("refusee", "valider")
-            .Sur("doublon", "fin-doublon"))
+            .Transition("refusee", "valider")
+            .Transition("doublon", "fin-doublon"))
         .SousProcessus("comptabilisation", Comptabilisation.CLE_DEFINITION)
         .AttenteSignal("attente-paiement", "paiement-recu", s => s
             .Signal("paiement-refuse", "fin-annulee"))

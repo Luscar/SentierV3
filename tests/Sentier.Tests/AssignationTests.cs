@@ -115,7 +115,7 @@ public class AssignationTests
             .Interactif("correction", "CORR", "CORRECTEUR", t => t
                 .Assigner(Assignation.CompleteurDe("correction"))
                 .Echeance(TimeSpan.FromDays(5), "correction"))
-            .Interactif("autorisation", "AUTO", "AUTORISATEUR", t => t.Sur("refuser", "correction"))
+            .Interactif("autorisation", "AUTO", "AUTORISATEUR", t => t.Transition("refuser", "correction"))
             .Fin("autorisee");
     }
 

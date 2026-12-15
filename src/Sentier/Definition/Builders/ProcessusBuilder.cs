@@ -277,7 +277,7 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
             return this;
         }
 
-        public IInteractifBuilder Sur(string transition, string cible)
+        public IInteractifBuilder Transition(string transition, string cible)
         {
             noeud.Transitions[transition] = cible;
             return this;
@@ -334,7 +334,7 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
             return this;
         }
 
-        public IAttenteSignalBuilder Sur(string transition, string cible)
+        public IAttenteSignalBuilder Transition(string transition, string cible)
         {
             noeud.Transitions[transition] = cible;
             return this;

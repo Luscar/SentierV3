@@ -39,7 +39,7 @@ public class DefinitionTests
     public void Identifiant_en_double_cible_inexistante_noeud_inatteignable_et_sans_fin()
     {
         var erreurs = Erreurs(p => p
-            .AttenteSignal("a", "s", s => s.Sur("x", "nulle-part"))
+            .AttenteSignal("a", "s", s => s.Transition("x", "nulle-part"))
             .Fin("fin")
             .AttenteSignal("a", "s")
             .AttenteSignal("perdu", "s").Aller("perdu"));

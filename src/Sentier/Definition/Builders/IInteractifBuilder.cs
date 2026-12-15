@@ -9,7 +9,7 @@ public interface IInteractifBuilder
     IInteractifBuilder Apres<TCommande>(Action<IParametresBuilder>? parametres = null) where TCommande : ICommande;
 
     /// <summary>Transition nommée, choisie par l'appelant à la complétion.</summary>
-    IInteractifBuilder Sur(string transition, string noeud);
+    IInteractifBuilder Transition(string transition, string noeud);
 
     /// <summary>Escalade : si la tâche n'est pas complétée après ce délai, elle est annulée et l'instance va à <paramref name="noeud"/>.</summary>
     IInteractifBuilder Echeance(TimeSpan duree, string noeud);
