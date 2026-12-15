@@ -85,6 +85,7 @@ internal static class PageHtml
         .zone-diagramme:fullscreen { background-color: var(--surface); max-height: none; }
         pre.mermaid { margin: 0; background: transparent; font-family: var(--mono); font-size: .8rem; color: var(--texte-doux); }
         pre.mermaid svg { max-width: none; height: auto; }
+        pre.mermaid svg .state-start { fill: var(--texte-doux) !important; stroke: var(--texte-doux) !important; }
         pre.mermaid svg .cliquable { cursor: pointer; }
         pre.mermaid svg .cluster-label.cliquable:hover { text-decoration: underline; }
         pre.mermaid svg .cliquable:hover :is(rect, polygon, path, circle) { stroke: var(--accent) !important; stroke-width: 2.5px !important; }

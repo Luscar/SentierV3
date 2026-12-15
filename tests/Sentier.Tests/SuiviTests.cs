@@ -78,6 +78,7 @@ public class SuiviTests
         Assert.Contains("n5[[\"comptabilisation\"]]:::tSous", diagramme);
         Assert.Contains("n7{{\"delai-grace<br/>2 j\"}}", diagramme);
         Assert.Contains("n9(((\"doublon\")))", diagramme);
+        Assert.Contains("    nd@{ shape: sm-circ }\n    nd --> n0\n", diagramme); // début, sans texte
         Assert.Contains("n3 -->|\"True\"| n4", diagramme);
         Assert.Contains("n3 -->|\"sinon\"| n5", diagramme);
         Assert.Contains("n4 -->|\"refusee\"| n0", diagramme);
@@ -118,6 +119,8 @@ public class SuiviTests
         Assert.Contains("    n3 -->|\"sinon\"| n5s0\n", diagramme);
         Assert.Contains("    n5s1 --> n6\n", diagramme);
         Assert.DoesNotContain(" n2\n", diagramme);
+        // Seul le processus affiché a un début ; un sous-processus déplié est atteint par ses flèches.
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(diagramme, "sm-circ"));
     }
 
     [Fact]
@@ -182,6 +185,8 @@ public class SuiviTests
         Assert.Contains("subgraph i0[\"DeclOrign — instance 1 (en cours)\"]\n        direction LR", diagramme);
         Assert.Contains("subgraph i1[\"Compta — instance 3 (en cours)\"]", diagramme);
         Assert.Contains("i0n0[\"valider\"]:::tSysteme\n", diagramme);
+        Assert.Contains("        i0nd@{ shape: sm-circ }\n        i0nd --> i0n0\n", diagramme);
+        Assert.Contains("        i1nd --> i1n0\n", diagramme);
         Assert.Contains("i0n5[[\"comptabilisation\"]]:::tSous\n", diagramme);
         Assert.Matches(@"\n    class (i0n\d+,)*i0n0(,i0n\d+)* visite\n", diagramme);
         Assert.DoesNotContain("i0n4,", diagramme); // jamais traversé

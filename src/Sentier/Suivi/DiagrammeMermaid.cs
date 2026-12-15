@@ -36,7 +36,7 @@ internal static class DiagrammeMermaid
     {
         var sortie = new StringBuilder($"flowchart {Entete(orientation)}\n");
         new Redacteur(sortie, Entete(orientation), deplier, sousProcessus)
-            .Ecrire(definition, "n", "    ", null, new HashSet<string>());
+            .Ecrire(definition, "n", "    ", null, new HashSet<string>(), true);
         sortie.Append(TYPES).Append('\n');
         return sortie.ToString();
     }
@@ -53,7 +53,7 @@ internal static class DiagrammeMermaid
             var (titre, definition, courant, visites) = arbre[i];
             sortie.Append($"    subgraph i{i}[\"{Texte(titre)}\"]\n");
             sortie.Append($"        direction {Entete(orientation)}\n");
-            redacteur.Ecrire(definition, $"i{i}n", "        ", courant, visites);
+            redacteur.Ecrire(definition, $"i{i}n", "        ", courant, visites, true);
             sortie.Append("    end\n");
         }
         sortie.Append(TYPES).Append('\n').Append(PARCOURS).Append('\n');
@@ -71,9 +71,10 @@ internal static class DiagrammeMermaid
         public List<string> Visites { get; } = [];
         public List<string> Courants { get; } = [];
 
+        /// <param name="debut">Dessine le nœud de début, un disque plein sans texte, relié au premier nœud.</param>
         /// <returns>L'identifiant Mermaid du premier nœud, et celui de chaque fin avec son nom.</returns>
         public (string Entree, List<(string Id, string NomFin)> Fins) Ecrire(DefinitionProcessus definition, string prefixe,
-            string retrait, string? courant, IReadOnlySet<string> visites)
+            string retrait, string? courant, IReadOnlySet<string> visites, bool debut)
         {
             ouvertes.Add(definition.Cle);
             var noeuds = definition.ListeNoeuds;
@@ -91,7 +92,7 @@ internal static class DiagrammeMermaid
                     {
                         sortie.Append($"{retrait}subgraph {id}[\"{Texte(noeud.Id)} · {Texte(enfant.Cle)}\"]\n")
                             .Append($"{retrait}    direction {direction}\n");
-                        deplies[noeud.Id] = Ecrire(enfant, $"{id}s", retrait + "    ", null, AUCUN);
+                        deplies[noeud.Id] = Ecrire(enfant, $"{id}s", retrait + "    ", null, AUCUN, false);
                         sortie.Append($"{retrait}end\n");
                         continue;
                     }
@@ -102,6 +103,13 @@ internal static class DiagrammeMermaid
             }
 
             string Entree(string noeud) => deplies.TryGetValue(noeud, out var d) ? d.Entree : ids[noeud];
+
+            if (debut)
+            {
+                // Mermaid ignore classe et style sur cette forme : la page lui donne sa couleur.
+                sortie.Append($"{retrait}{prefixe}d@{{ shape: sm-circ }}\n");
+                Fleche(retrait, $"{prefixe}d", null, Entree(definition.Debut), false);
+            }
 
             foreach (var noeud in noeuds)
             {
