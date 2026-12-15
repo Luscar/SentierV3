@@ -27,7 +27,7 @@ public interface ISuiviSentier
     /// groupe en cours sont abandonnés. Fonctionne aussi pour une instance orpheline. S'exécute dans la
     /// transaction du client. Lève <see cref="SentierException"/> si aucune instance n'est en cours pour cette clé.
     /// </summary>
-    Task<EtatInstance> RepositionnerAsync(string cleCorrelation, string noeud, string acteur, Donnees? donnees = null,
+    Task<EtatInstance> RepositionnerAsync(string cleCorrelation, string noeud, string acteur, IReadOnlyDictionary<string, object?>? variables = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -27,12 +27,6 @@ public sealed class Variables
 
     public IReadOnlyCollection<string> Noms => valeurs.Keys;
 
-    internal void Appliquer(Donnees? donnees)
-    {
-        if (donnees is null) return;
-        foreach (var (nom, valeur) in donnees.Valeurs) valeurs[nom] = valeur;
-    }
-
     /// <summary>Verse des valeurs indexées par nom de variable ; chaque valeur est sérialisée selon son type réel.</summary>
     internal void Appliquer(IReadOnlyDictionary<string, object?>? valeurs)
     {

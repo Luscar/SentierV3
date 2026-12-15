@@ -9,7 +9,8 @@ public interface IMoteurSentier
     Task<EtatInstance> DemarrerAsync(DemandeDemarrage demande, CancellationToken cancellationToken = default);
 
     /// <summary>Complète la tâche d'un nœud interactif. Lève <see cref="TacheIntrouvableException"/> si rien ne l'attend.</summary>
-    Task<EtatInstance> CompleterTacheAsync(long refTache, string acteur, string? transition = null, Donnees? donnees = null,
+    /// <param name="variables">Variables à modifier, par nom ; chaque valeur est versée dans les variables de l'instance.</param>
+    Task<EtatInstance> CompleterTacheAsync(long refTache, string acteur, string? transition = null, IReadOnlyDictionary<string, object?>? variables = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Signal ciblé. Si rien n'attend ce signal, aucune erreur : le résultat l'indique.</summary>
@@ -48,13 +49,14 @@ public interface IMoteurSentier
     /// abandonnés, et l'instance va au nœud déclaré par SurInterruption, sinon au nœud suivant. Sans effet si
     /// l'instance n'est pas arrêtée sur une attente de signal ou de temps : le résultat l'indique.
     /// </summary>
+    /// <param name="variables">Variables à modifier, par nom ; chaque valeur est versée dans les variables de l'instance.</param>
     /// <param name="noeud">Garde : l'attente n'est interrompue que si l'instance est arrêtée sur ce nœud.</param>
     /// <param name="assignerProchaineTache">
     /// La tâche créée par cet appel, s'il en crée une, est assignée à <paramref name="acteur"/> (<see cref="DemandeTache.AssignerA"/>),
     /// quelle que soit la règle d'assignation du nœud.
     /// </param>
     Task<ResultatSollicitation> InterrompreAttenteAsync(string cleCorrelation, string acteur, string? noeud = null,
-        Donnees? donnees = null, bool assignerProchaineTache = false, CancellationToken cancellationToken = default);
+        IReadOnlyDictionary<string, object?>? variables = null, bool assignerProchaineTache = false, CancellationToken cancellationToken = default);
 
     /// <summary>Annule l'arbre d'instances : tâches ouvertes dans le bassin, échéances et sous-processus.</summary>
     Task<EtatInstance?> AnnulerAsync(string cleCorrelation, string acteur, CancellationToken cancellationToken = default);
