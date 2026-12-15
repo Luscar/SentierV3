@@ -797,6 +797,8 @@ Les diagrammes se lisent de gauche à droite. Passez `OrientationDiagramme.Verti
 | Sous-processus | Rectangle à doubles bords | — |
 | Fin | Double cercle | Le nom de la fin, s'il diffère de l'identifiant |
 
+Un disque plein, sans texte, marque le début : sa flèche mène au premier nœud. Un sous-processus déplié n'en a pas, ses flèches d'entrée suffisent.
+
 Les flèches portent la valeur d'une branche, le signal ou la transition ; une escalade ou une sortie d'interruption est en pointillé.
 
 Avec `deplierSousProcessus: true`, chaque sous-processus devient un cadre qui contient les nœuds de la définition appelée, à toute profondeur. Les flèches qui menaient au sous-processus entrent par son premier nœud, et chacune de ses fins mène où le moteur irait : la sortie déclarée pour ce nom de fin (`Sur`), sinon le nœud suivant. Une définition qui s'appelle elle-même, directement ou non, reste un simple nœud au deuxième passage.
