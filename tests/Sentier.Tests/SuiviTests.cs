@@ -77,7 +77,7 @@ public class SuiviTests
         Assert.Contains("n4[/\"verification\"/]", diagramme);
         Assert.Contains("n5[[\"comptabilisation\"]]:::tSous", diagramme);
         Assert.Contains("n7{{\"delai-grace<br/>2 j\"}}", diagramme);
-        Assert.Contains("n9(((\"fin-doublon<br/>doublon\")))", diagramme);
+        Assert.Contains("n9(((\"doublon\")))", diagramme);
         Assert.Contains("n3 -->|\"True\"| n4", diagramme);
         Assert.Contains("n3 -->|\"sinon\"| n5", diagramme);
         Assert.Contains("n4 -->|\"refusee\"| n0", diagramme);
@@ -91,7 +91,7 @@ public class SuiviTests
     [Fact]
     public void Diagramme_sans_detail_redondant_pour_une_fin()
     {
-        // Commande et définition appelée sont dans la table des nœuds ; un nom de fin identique à l'identifiant n'est pas répété.
+        // Commande et définition appelée sont dans la table des nœuds ; une fin ne montre que son nom.
         var visualisation = new VisualisationSentier(
             new RegistreDefinitions([new DetailRedondant(), .. SOUS_PROCESSUS]), new OptionsSentier());
         var diagramme = visualisation.DiagrammeDefinition("Redondant");
@@ -193,7 +193,7 @@ public class SuiviTests
         await banc.Moteur.CompleterTacheAsync(etat.RefTache!.Value, "bob", "doublon");
         diagramme = await suivi.DiagrammeInstanceAsync("y");
         Assert.Contains("(terminée)", diagramme);
-        Assert.Contains("i0n9(((\"fin-doublon<br/>doublon\"))):::tFin", diagramme);
+        Assert.Contains("i0n9(((\"doublon\"))):::tFin", diagramme);
         Assert.Contains("\n    class i0n9 courant\n", diagramme);
         Assert.DoesNotContain("subgraph i1", diagramme);
     }

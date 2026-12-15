@@ -132,7 +132,7 @@ internal static class DiagrammeMermaid
 
     /// <summary>
     /// Forme du nœud et son identifiant. Commande, requête, tâche et définition appelée sont dans la table des nœuds ;
-    /// seuls le délai d'une attente et le nom d'une fin, qui changent la lecture du chemin, sont ajoutés.
+    /// le délai d'une attente, qui change la lecture du chemin, est ajouté. Une fin ne montre que son nom.
     /// </summary>
     private static string Forme(Noeud noeud) => noeud switch
     {
@@ -141,7 +141,7 @@ internal static class DiagrammeMermaid
         NoeudAttenteSignal => $"([\"{Libelle(noeud, null)}\"])",
         NoeudAttenteTemps temps => $"{{{{\"{Libelle(noeud, temps.Duree is { } duree ? Duree(duree) : null)}\"}}}}",
         NoeudSousProcessus => $"[[\"{Libelle(noeud, null)}\"]]",
-        NoeudFin fin => $"(((\"{Libelle(noeud, fin.NomFin)}\")))",
+        NoeudFin fin => $"(((\"{Texte(fin.NomFin)}\")))",
         _ => $"[\"{Libelle(noeud, null)}\"]",
     };
 
