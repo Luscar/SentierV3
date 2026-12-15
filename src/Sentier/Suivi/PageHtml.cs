@@ -145,7 +145,7 @@ internal static class PageHtml
         const sombre = matchMedia("(prefers-color-scheme: dark)").matches;
         mermaid.initialize({
           startOnLoad: false, securityLevel: "strict", theme: sombre ? "dark" : "base",
-          flowchart: { useMaxWidth: false, curve: "basis", padding: 14, nodeSpacing: 45, rankSpacing: 55 },
+          flowchart: { useMaxWidth: false, curve: "step", padding: 14, nodeSpacing: 45, rankSpacing: 55 },
           themeVariables: sombre ? { fontFamily: "system-ui, sans-serif" } : {
             fontFamily: "system-ui, sans-serif", primaryColor: "#eef2ff", primaryBorderColor: "#6366f1",
             primaryTextColor: "#1b2430", lineColor: "#64748b", secondaryColor: "#f5f3ff", tertiaryColor: "#f8fafc",
@@ -178,6 +178,35 @@ internal static class PageHtml
             cible.addEventListener("click", e => { e.stopPropagation(); location.href = url; });
           }
         };
+        // Flèches à angles droits (courbe « step ») : chaque coin est arrondi d'un petit rayon.
+        const RAYON = 8;
+        const arrondir = () => {
+          for (const chemin of svg.querySelectorAll("path.flowchart-link, .edgePaths path")) {
+            const n = (chemin.getAttribute("d") ?? "").match(/-?\d*\.?\d+(?:e-?\d+)?/gi)?.map(Number) ?? [];
+            if (n.length < 6 || /[CQSAZ]/i.test(chemin.getAttribute("d"))) continue;
+            const p = [];
+            for (let i = 0; i + 1 < n.length; i += 2) {
+              const q = { x: n[i], y: n[i + 1] }, a = p.at(-1), b = p.at(-2);
+              if (a && Math.hypot(q.x - a.x, q.y - a.y) < .01) continue;
+              // Point aligné avec les deux précédents : il prolonge le segment.
+              if (a && b && Math.abs((a.x - b.x) * (q.y - b.y) - (a.y - b.y) * (q.x - b.x)) < .01) p.pop();
+              p.push(q);
+            }
+            // Décrochage de moins de 2 px entre deux points : la ligne reste droite.
+            for (let i = 1; i + 2 < p.length; i++)
+              if (Math.hypot(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y) < 2) { p.splice(i, 2); i--; }
+            if (p.length < 3) continue;
+            let d = `M${p[0].x},${p[0].y}`;
+            for (let i = 1; i < p.length - 1; i++) {
+              const [a, c, b] = [p[i - 1], p[i], p[i + 1]];
+              const l1 = Math.hypot(c.x - a.x, c.y - a.y), l2 = Math.hypot(b.x - c.x, b.y - c.y);
+              const r = Math.min(RAYON, l1 / 2, l2 / 2);
+              d += `L${c.x + (a.x - c.x) * r / l1},${c.y + (a.y - c.y) * r / l1}`
+                + `Q${c.x},${c.y} ${c.x + (b.x - c.x) * r / l2},${c.y + (b.y - c.y) * r / l2}`;
+            }
+            chemin.setAttribute("d", d + `L${p.at(-1).x},${p.at(-1).y}`);
+          }
+        };
         // Un grand diagramme est d'abord ajusté à la largeur ; « 100 % » le remet en taille réelle.
         const dessiner = async texte => {
           source = texte;
@@ -186,7 +215,7 @@ internal static class PageHtml
           svg = bloc.querySelector("svg");
           largeur = svg ? (svg.viewBox.baseVal?.width || svg.getBoundingClientRect().width) : 0;
           zoom = largeur && largeur > zone.clientWidth - 40 ? Math.max(.2, (zone.clientWidth - 40) / largeur) : 1;
-          if (svg) relier();
+          if (svg) { arrondir(); relier(); }
           appliquer();
         };
         await dessiner(sources.plie);
