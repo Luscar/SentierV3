@@ -371,10 +371,10 @@ internal static class PageHtml
     internal static string Mots(string nom)
     {
         if (nom.IndexOf('`') is >= 0 and var arite) nom = nom[..arite];
-        var mots = Regex.Matches(nom, @"\p{Lu}+(?!\p{Ll})|\p{Lu}?\p{Ll}+|\d+|[^\p{L}\d_]+").Select(m => m.Value).ToList();
-        if (mots.Count == 0) return nom;
-        return string.Join(" ", mots.Select((mot, i) =>
-            i > 0 && mot.Length > 1 && char.IsUpper(mot[0]) && !char.IsUpper(mot[1]) ? char.ToLowerInvariant(mot[0]) + mot[1..] : mot));
+        // Espace aux frontières du camel case seulement : tirets et soulignés restent tels quels.
+        var coupe = Regex.Replace(nom, @"(?<=[\p{Ll}\d])(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})|(?<=\p{L})(?=\d)", " ");
+        return string.Join(" ", coupe.Split(' ').Select((mot, i) =>
+            i > 0 && mot.Length > 1 && char.IsUpper(mot[0]) && char.IsLower(mot[1]) ? char.ToLowerInvariant(mot[0]) + mot[1..] : mot));
     }
 
     private static void Entete(StringBuilder corps, string surtitre, string titre, IEnumerable<string> puces)

@@ -144,7 +144,7 @@ internal static class DiagrammeMermaid
     /// </summary>
     private static string Forme(Noeud noeud) => noeud switch
     {
-        NoeudDecision => $"{{\"{Libelle(noeud, null)}\"}}",
+        NoeudDecision => $"{{\"{Lignes(PageHtml.Mots(noeud.Id))}\"}}",
         NoeudInteractif => $"[/\"{Libelle(noeud, null)}\"/]",
         NoeudAttenteSignal => $"([\"{Libelle(noeud, null)}\"])",
         NoeudAttenteTemps temps => $"{{{{\"{Libelle(noeud, temps.Duree is { } duree ? Duree(duree) : null)}\"}}}}",
@@ -205,11 +205,11 @@ internal static class DiagrammeMermaid
         if (noeud.Interruption is { } interruption) yield return ("interruption", interruption, true);
     }
 
-    /// <summary>L'identifiant du nœud, puis son détail sur une seconde ligne s'il dit autre chose.</summary>
+    /// <summary>L'identifiant du nœud coupé en mots, puis son détail sur une seconde ligne s'il dit autre chose.</summary>
     private static string Libelle(Noeud noeud, string? detail)
         => detail is null || string.Equals(detail, noeud.Id, StringComparison.OrdinalIgnoreCase)
-            ? Texte(noeud.Id)
-            : $"{Texte(noeud.Id)}<br/>{Texte(detail)}";
+            ? Texte(PageHtml.Mots(noeud.Id))
+            : $"{Texte(PageHtml.Mots(noeud.Id))}<br/>{Texte(detail)}";
 
     /// <summary>Un nom de fin coupé aux espaces en lignes courtes : le cercle, dont le diamètre suit le libellé, reste petit.</summary>
     private static string Lignes(string texte)
