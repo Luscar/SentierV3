@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 
 namespace Sentier;
 
@@ -84,6 +85,13 @@ internal static class PageHtml
         .zone-diagramme:fullscreen { background-color: var(--surface); max-height: none; }
         pre.mermaid { margin: 0; background: transparent; font-family: var(--mono); font-size: .8rem; color: var(--texte-doux); }
         pre.mermaid svg { max-width: none; height: auto; }
+        pre.mermaid svg .cliquable { cursor: pointer; }
+        pre.mermaid svg .cluster-label.cliquable:hover { text-decoration: underline; }
+        pre.mermaid svg .cliquable:hover :is(rect, polygon, path, circle) { stroke: var(--accent) !important; stroke-width: 2.5px !important; }
+        .outils button[aria-pressed="true"] { background: var(--accent-doux); border-color: var(--accent); color: var(--accent); }
+        a.lien { text-decoration: none; }
+        a.lien code { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--bordure)); }
+        a.lien:hover code { background: var(--accent-doux); }
 
         .defile { overflow-x: auto; }
         table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: .9rem; }
@@ -145,21 +153,49 @@ internal static class PageHtml
           },
         });
         const bloc = document.querySelector("pre.mermaid");
-        const source = bloc.textContent;
-        await mermaid.run({ nodes: [bloc] });
-
-        const svg = bloc.querySelector("svg");
-        const largeur = svg ? (svg.viewBox.baseVal?.width || svg.getBoundingClientRect().width) : 0;
-        let zoom = 1;
+        const zone = document.querySelector(".zone-diagramme");
+        const sources = { plie: bloc.textContent, deplie: bloc.dataset.deplie };
+        const liens = JSON.parse(bloc.dataset.liens || "{}");
+        let source = sources.plie, svg = null, largeur = 0, zoom = 1, rendus = 0;
         const appliquer = () => {
           if (!svg) return;
           svg.style.width = `${largeur * zoom}px`;
           document.querySelector("[data-zoom='0']").textContent = `${Math.round(zoom * 100)} %`;
         };
+        // Un sous-processus (nœud, ou titre de son cadre une fois déplié) ouvre la page de sa définition.
+        const relier = () => {
+          for (const [id, url] of Object.entries(liens)) {
+            const cadre = svg.querySelector(`g.cluster[data-id="${id}"], g.cluster[id="${id}"], g.cluster[id$="-${id}"]`);
+            const cible = svg.querySelector(`g.node[data-id="${id}"]`)
+              ?? [...svg.querySelectorAll("g.node")].find(g => g.id.match(/flowchart-(.+)-\d+$/)?.[1] === id)
+              ?? cadre?.querySelector(".cluster-label") ?? cadre;
+            if (!cible) continue;
+            cible.classList.add("cliquable");
+            cible.setAttribute("role", "link");
+            const titre = document.createElementNS("http://www.w3.org/2000/svg", "title");
+            titre.textContent = "Ouvrir la définition";
+            cible.prepend(titre);
+            cible.addEventListener("click", e => { e.stopPropagation(); location.href = url; });
+          }
+        };
         // Un grand diagramme est d'abord ajusté à la largeur ; « 100 % » le remet en taille réelle.
-        const zone = document.querySelector(".zone-diagramme");
-        if (largeur && largeur > zone.clientWidth - 40) zoom = Math.max(.2, (zone.clientWidth - 40) / largeur);
-        appliquer();
+        const dessiner = async texte => {
+          source = texte;
+          const { svg: rendu } = await mermaid.render(`diagramme-${++rendus}`, texte);
+          bloc.innerHTML = rendu;
+          svg = bloc.querySelector("svg");
+          largeur = svg ? (svg.viewBox.baseVal?.width || svg.getBoundingClientRect().width) : 0;
+          zoom = largeur && largeur > zone.clientWidth - 40 ? Math.max(.2, (zone.clientWidth - 40) / largeur) : 1;
+          if (svg) relier();
+          appliquer();
+        };
+        await dessiner(sources.plie);
+        document.querySelector("[data-deplier]")?.addEventListener("click", async e => {
+          const deplie = e.currentTarget.getAttribute("aria-pressed") !== "true";
+          e.currentTarget.setAttribute("aria-pressed", deplie);
+          e.currentTarget.textContent = deplie ? "Replier les sous-processus" : "Déplier les sous-processus";
+          await dessiner(deplie ? sources.deplie : sources.plie);
+        });
         const toast = document.querySelector(".toast");
         const annoncer = texte => { toast.textContent = texte; toast.classList.add("visible"); setTimeout(() => toast.classList.remove("visible"), 1600); };
         document.querySelectorAll("[data-zoom]").forEach(b => b.addEventListener("click", () => {
@@ -177,7 +213,11 @@ internal static class PageHtml
         });
         """;
 
-    public static string Definition(DefinitionProcessus definition, string urlMermaid)
+    /// <param name="trouver">Définition d'une clé, pour déplier les sous-processus ; null si inconnue.</param>
+    /// <param name="appelants">Clés des définitions qui appellent celle-ci en sous-processus.</param>
+    /// <param name="lien">Adresse de la page d'une définition, ou null pour ne pas faire de lien.</param>
+    public static string Definition(DefinitionProcessus definition, Func<string, DefinitionProcessus?> trouver,
+        IReadOnlyList<string> appelants, Func<string, string?> lien, string urlMermaid)
     {
         var noeuds = definition.ListeNoeuds;
         var types = noeuds.Select(n => Decrire(n)).GroupBy(d => (d.Type, d.Classe)).Select(g => Puce($"{g.Count()} × {g.Key.Type}", g.Key.Classe));
@@ -194,10 +234,17 @@ internal static class PageHtml
             ("Clé", Code(definition.Cle)),
             ("Départ", Code(definition.Debut)),
             ("Fins", string.Join(" ", noeuds.OfType<NoeudFin>().Select(f => Code(f.NomFin)))),
-            ("Sous-processus appelés", sousProcessus.Length == 0 ? "<span class=\"compte\">Aucun</span>" : string.Join(" ", sousProcessus.Select(Code))),
+            ("Sous-processus appelés", Cles(sousProcessus, lien)),
+            ("Appelé par", Cles(appelants, lien)),
         ]);
-        Diagramme(corps, DiagrammeMermaid.Definition(definition, OrientationDiagramme.Horizontale), legende: false);
-        Noeuds(corps, definition, null);
+
+        var cibles = new Dictionary<string, string>(StringComparer.Ordinal);
+        var plie = DiagrammeMermaid.Definition(definition, OrientationDiagramme.Horizontale, null, cibles);
+        var deplie = sousProcessus.Length == 0 ? null
+            : DiagrammeMermaid.Definition(definition, OrientationDiagramme.Horizontale, trouver, cibles);
+        var liens = cibles.Select(c => (c.Key, Url: lien(c.Value))).Where(c => c.Url is not null).ToDictionary(c => c.Key, c => c.Url!);
+        Diagramme(corps, plie, legende: false, deplie, liens);
+        Noeuds(corps, definition, null, lien);
 
         Carte(corps, "correspondances", "Correspondances", definition.Correspondances.Count,
             c => Table(c, ["Ancien nœud", "Nouveau nœud"],
@@ -279,14 +326,16 @@ internal static class PageHtml
         return Page($"Instance {tete.CleCorrelation}", corps, urlMermaid);
     }
 
-    private static void Noeuds(StringBuilder corps, DefinitionProcessus definition, string? courant)
+    private static void Noeuds(StringBuilder corps, DefinitionProcessus definition, string? courant, Func<string, string?>? lien = null)
         => Carte(corps, "noeuds", $"Nœuds de {definition.Cle}", definition.ListeNoeuds.Count, c => Table(c, ["Nœud", "Type", "Détail", "Sorties"],
             definition.ListeNoeuds.Select(n =>
             {
                 var (type, classe, detail) = Decrire(n);
                 var sorties = string.Join("", DiagrammeMermaid.Sorties(n)
                     .Select(s => "<span>" + (s.Libelle is null ? "" : $"{E(s.Libelle)} <span class=\"fleche\">→</span> ") + Code(s.Cible) + "</span>"));
-                return new[] { Code(n.Id), Puce(type, classe), E(detail), $"<div class=\"sorties\">{sorties}</div>" };
+                var texte = n is NoeudSousProcessus appel && lien?.Invoke(appel.CleDefinition) is { } url
+                    ? $"Définition {Lien(url, appel.CleDefinition)}" : E(detail);
+                return new[] { Code(n.Id), Puce(type, classe), texte, $"<div class=\"sorties\">{sorties}</div>" };
             }),
             "Aucun nœud.",
             definition.ListeNoeuds.Select(n => n.Id == courant)));
@@ -334,20 +383,27 @@ internal static class PageHtml
         corps.Append("</section>\n");
     }
 
-    private static void Diagramme(StringBuilder corps, string mermaid, bool legende)
+    /// <param name="deplie">Le même diagramme, sous-processus dépliés ; null s'il n'y en a pas.</param>
+    /// <param name="liens">Identifiant Mermaid d'un sous-processus → adresse de la page de sa définition.</param>
+    private static void Diagramme(StringBuilder corps, string mermaid, bool legende, string? deplie = null,
+        IReadOnlyDictionary<string, string>? liens = null)
     {
         corps.Append("<section class=\"carte\" id=\"diagramme\">\n<div class=\"carte-entete\"><h2>Diagramme</h2><div class=\"outils\">")
             .Append("<button type=\"button\" data-zoom=\"-\" title=\"Réduire\">−</button>")
             .Append("<button type=\"button\" data-zoom=\"0\" title=\"Taille réelle\">100 %</button>")
             .Append("<button type=\"button\" data-zoom=\"+\" title=\"Agrandir\">+</button>")
             .Append("<button type=\"button\" data-ajuster>Ajuster</button>")
+            .Append(deplie is null ? "" : "<button type=\"button\" data-deplier aria-pressed=\"false\">Déplier les sous-processus</button>")
             .Append("<button type=\"button\" data-plein-ecran>Plein écran</button>")
             .Append("<button type=\"button\" data-copier>Copier le Mermaid</button>")
             .Append("</div></div>\n");
         if (legende)
             corps.Append("<div class=\"legende\"><span><i style=\"background:#fde293;border-color:#e37400\"></i>Nœud courant</span>")
                 .Append("<span><i style=\"background:#e6f4ea;border-color:#34a853\"></i>Nœud déjà traversé</span></div>\n");
-        corps.Append("<div class=\"zone-diagramme\"><pre class=\"mermaid\">\n").Append(E(mermaid)).Append("</pre></div>\n</section>\n");
+        corps.Append("<div class=\"zone-diagramme\"><pre class=\"mermaid\"")
+            .Append(deplie is null ? "" : $" data-deplie=\"{E(deplie)}\"")
+            .Append(liens is null || liens.Count == 0 ? "" : $" data-liens=\"{E(JsonSerializer.Serialize(liens))}\"")
+            .Append(">\n").Append(E(mermaid)).Append("</pre></div>\n</section>\n");
     }
 
     private static void Table(StringBuilder corps, string[] entetes, IEnumerable<string[]> lignes, string vide, IEnumerable<bool>? enEvidence = null)
@@ -397,6 +453,13 @@ internal static class PageHtml
     private static string Puce(string texte, string? classe) => $"<span class=\"puce{(classe is null ? "" : " " + classe)}\">{E(texte)}</span>";
 
     private static string? Date(DateTime? date) => date?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>Des clés de définition, chacune liée à sa page si elle en a une.</summary>
+    private static string Cles(IReadOnlyCollection<string> cles, Func<string, string?> lien)
+        => cles.Count == 0 ? "<span class=\"compte\">Aucun</span>"
+            : string.Join(" ", cles.Select(c => lien(c) is { } url ? Lien(url, c) : Code(c)));
+
+    private static string Lien(string url, string cle) => $"<a class=\"lien\" href=\"{E(url)}\">{Code(cle)}</a>";
 
     private static string Code(string? texte) => string.IsNullOrEmpty(texte) ? "" : $"<code>{E(texte)}</code>";
 

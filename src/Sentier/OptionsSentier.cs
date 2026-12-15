@@ -15,4 +15,9 @@ public sealed class OptionsSentier
     /// navigateur, hébergez le fichier et indiquez ici son adresse.
     /// </summary>
     public string UrlMermaid { get; set; } = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+    /// <summary>
+    /// Adresse de la page d'une définition, depuis une autre page de définition : <c>{0}</c> est remplacé par la clé
+    /// (encodée pour une URL). Par défaut, un fichier <c>{clé}.html</c> dans le même dossier. Vide : aucun lien entre les pages.
+    /// </summary>
+    public string? ModeleLienDefinition { get; set; } = "{0}.html";
 }

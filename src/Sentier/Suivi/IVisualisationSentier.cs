@@ -13,13 +13,26 @@ public interface IVisualisationSentier
     IReadOnlyList<string> ClesDefinitions { get; }
 
     /// <summary>Diagramme Mermaid (flowchart) d'une définition, horizontal par défaut.</summary>
-    string DiagrammeDefinition(string cleDefinition, OrientationDiagramme orientation = OrientationDiagramme.Horizontale);
+    /// <param name="deplierSousProcessus">
+    /// Chaque sous-processus est rendu en cadre contenant ses propres nœuds, à toute profondeur ; ses fins mènent
+    /// aux sorties que le moteur prendrait. Un appel récursif reste un simple nœud.
+    /// </param>
+    string DiagrammeDefinition(string cleDefinition, OrientationDiagramme orientation = OrientationDiagramme.Horizontale,
+        bool deplierSousProcessus = false);
 
     /// <summary>
-    /// Page HTML autonome d'une définition : son diagramme Mermaid, ses nœuds avec leurs sorties et ses
-    /// correspondances. Le navigateur charge Mermaid à l'adresse <see cref="OptionsSentier.UrlMermaid"/>.
+    /// Page HTML autonome d'une définition : son diagramme Mermaid, ses nœuds avec leurs sorties, ses
+    /// correspondances, et les définitions qui l'appellent. Un bouton déplie les sous-processus dans le diagramme ;
+    /// un sous-processus mène à sa page selon <see cref="OptionsSentier.ModeleLienDefinition"/>. Le navigateur
+    /// charge Mermaid à l'adresse <see cref="OptionsSentier.UrlMermaid"/>.
     /// </summary>
     string PageDefinition(string cleDefinition);
+
+    /// <summary>
+    /// Pages HTML de toutes les définitions enregistrées, par clé : à écrire dans un même dossier sous le nom
+    /// <c>{clé}.html</c> pour que les liens entre elles fonctionnent (voir <see cref="OptionsSentier.ModeleLienDefinition"/>).
+    /// </summary>
+    IReadOnlyDictionary<string, string> PagesDefinitions();
 
     /// <summary>
     /// Diagramme Mermaid d'un arbre d'instances : la définition de la tête et celle de chaque sous-processus en

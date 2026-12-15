@@ -5,10 +5,26 @@ public sealed class VisualisationSentier(RegistreDefinitions registre, OptionsSe
 {
     public IReadOnlyList<string> ClesDefinitions => registre.Definitions.Select(d => d.Cle).ToArray();
 
-    public string DiagrammeDefinition(string cleDefinition, OrientationDiagramme orientation = OrientationDiagramme.Horizontale)
-        => DiagrammeMermaid.Definition(registre.Obtenir(cleDefinition), orientation);
+    public string DiagrammeDefinition(string cleDefinition, OrientationDiagramme orientation = OrientationDiagramme.Horizontale,
+        bool deplierSousProcessus = false)
+        => DiagrammeMermaid.Definition(registre.Obtenir(cleDefinition), orientation, deplierSousProcessus ? registre.Trouver : null);
 
-    public string PageDefinition(string cleDefinition) => PageHtml.Definition(registre.Obtenir(cleDefinition), options.UrlMermaid);
+    public string PageDefinition(string cleDefinition)
+    {
+        var definition = registre.Obtenir(cleDefinition);
+        var appelants = registre.Definitions
+            .Where(d => d.ListeNoeuds.OfType<NoeudSousProcessus>().Any(n => n.CleDefinition == definition.Cle))
+            .Select(d => d.Cle).ToArray();
+        return PageHtml.Definition(definition, registre.Trouver, appelants, Lien, options.UrlMermaid);
+    }
+
+    public IReadOnlyDictionary<string, string> PagesDefinitions()
+        => registre.Definitions.ToDictionary(d => d.Cle, d => PageDefinition(d.Cle), StringComparer.Ordinal);
+
+    /// <summary>Adresse de la page d'une définition enregistrée, ou null sans modèle ou pour une clé inconnue.</summary>
+    private string? Lien(string cle)
+        => string.IsNullOrEmpty(options.ModeleLienDefinition) || registre.Trouver(cle) is null ? null
+            : options.ModeleLienDefinition.Replace("{0}", Uri.EscapeDataString(cle), StringComparison.Ordinal);
 
     public string DiagrammeInstance(IReadOnlyList<InstanceProcessus> instances, IReadOnlyList<EvenementHistorique>? historique = null,
         OrientationDiagramme orientation = OrientationDiagramme.Horizontale)

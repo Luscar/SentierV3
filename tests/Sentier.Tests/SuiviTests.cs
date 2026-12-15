@@ -72,10 +72,10 @@ public class SuiviTests
         var diagramme = visualisation.DiagrammeDefinition("DeclOrign");
         Assert.StartsWith("flowchart LR", diagramme);
         Assert.StartsWith("flowchart TD", visualisation.DiagrammeDefinition("DeclOrign", OrientationDiagramme.Verticale));
-        Assert.Contains("n0[\"valider<br/>ValiderDeclaration\"]", diagramme);
-        Assert.Contains("n3{\"a-verifier<br/>DoitEtreVerifiee\"}", diagramme);
-        Assert.Contains("n4[/\"verification<br/>tâche VERIF\"/]", diagramme);
-        Assert.Contains("n5[[\"comptabilisation<br/>Compta\"]]", diagramme);
+        Assert.Contains("n0[\"valider\"]", diagramme);
+        Assert.Contains("n3{\"a-verifier\"}", diagramme);
+        Assert.Contains("n4[/\"verification\"/]", diagramme);
+        Assert.Contains("n5[[\"comptabilisation\"]]", diagramme);
         Assert.Contains("n7{{\"delai-grace<br/>2 j\"}}", diagramme);
         Assert.Contains("n9(((\"fin-doublon<br/>doublon\")))", diagramme);
         Assert.Contains("n3 -->|\"True\"| n4", diagramme);
@@ -85,6 +85,86 @@ public class SuiviTests
         Assert.Contains("n6 -->|\"paiement-refuse\"| n10", diagramme);
         Assert.DoesNotContain("classDef", diagramme);
         Assert.Throws<DefinitionInconnueException>(() => visualisation.DiagrammeDefinition("absente"));
+    }
+
+    [Fact]
+    public void Diagramme_sans_detail_redondant_pour_une_fin()
+    {
+        // Commande et définition appelée sont dans la table des nœuds ; un nom de fin identique à l'identifiant n'est pas répété.
+        var visualisation = new VisualisationSentier(
+            new RegistreDefinitions([new DetailRedondant(), .. SOUS_PROCESSUS]), new OptionsSentier());
+        var diagramme = visualisation.DiagrammeDefinition("Redondant");
+        Assert.Contains("n0[\"ValiderDeclaration\"]", diagramme);
+        Assert.Contains("n1[[\"Compta\"]]", diagramme);
+        Assert.Contains("n2(((\"fin\")))", diagramme);
+        Assert.DoesNotContain("<br/>", diagramme);
+    }
+
+    [Fact]
+    public void Diagramme_aux_sous_processus_deplies()
+    {
+        var visualisation = new VisualisationSentier(
+            new RegistreDefinitions([new DeclarationOriginale(), .. SOUS_PROCESSUS]), new OptionsSentier());
+        Assert.DoesNotContain("subgraph", visualisation.DiagrammeDefinition("DeclOrign"));
+
+        var diagramme = visualisation.DiagrammeDefinition("DeclOrign", deplierSousProcessus: true);
+        Assert.Contains("    subgraph n2[\"identification · Identif\"]\n        direction LR\n        n2s0[\"identifier\"]\n", diagramme);
+        Assert.Contains("    subgraph n5[\"comptabilisation · Compta\"]\n", diagramme);
+        Assert.Contains("        n5s0 --> n5s1\n", diagramme);
+        // Les flèches vers le sous-processus entrent par son premier nœud ; sa fin mène à la suite du parent.
+        Assert.Contains("    n1 --> n2s0\n", diagramme);
+        Assert.Contains("    n2s1 --> n3\n", diagramme);
+        Assert.Contains("    n3 -->|\"sinon\"| n5s0\n", diagramme);
+        Assert.Contains("    n5s1 --> n6\n", diagramme);
+        Assert.DoesNotContain(" n2\n", diagramme);
+    }
+
+    [Fact]
+    public void Diagramme_deplie_sorties_nommees_et_recursion()
+    {
+        var visualisation = new VisualisationSentier(new RegistreDefinitions([new Appelant(), new Appele()]), new OptionsSentier());
+        var diagramme = visualisation.DiagrammeDefinition("Appelant", deplierSousProcessus: true);
+
+        // Chaque fin de l'appelé mène où le moteur irait : sa sortie nommée, sinon la suite.
+        Assert.Contains("subgraph n0[\"appel · Appele\"]", diagramme);
+        Assert.Contains("n0s1 --> n1\n", diagramme);  // fin « ok »
+        Assert.Contains("n0s2 --> n2\n", diagramme);  // fin « refus » → fin-refus
+
+        // L'appelé s'appelle lui-même : l'appel récursif reste un simple nœud.
+        Assert.Contains("        n0s0[[\"encore\"]]\n", diagramme);
+        Assert.Contains("        n0s0 -->|\"refus\"| n0s2\n", diagramme);
+        Assert.DoesNotContain("n0s0s", diagramme);
+    }
+
+    [Fact]
+    public void Pages_de_definition_reliees()
+    {
+        var registre = new RegistreDefinitions([new DeclarationOriginale(), .. SOUS_PROCESSUS]);
+        var pages = new VisualisationSentier(registre, new OptionsSentier()).PagesDefinitions();
+        Assert.Equal(["Compta", "DeclOrign", "Identif"], pages.Keys.Order());
+
+        var page = pages["DeclOrign"];
+        Assert.Contains("data-deplier aria-pressed=\"false\">Déplier les sous-processus</button>", page);
+        Assert.Contains("data-deplie=\"flowchart LR\n", page);
+        Assert.Contains("subgraph n5[&quot;comptabilisation · Compta&quot;]", page);
+        Assert.Contains("data-liens=\"{&quot;n2&quot;:&quot;Identif.html&quot;,&quot;n5&quot;:&quot;Compta.html&quot;}\"", page);
+        Assert.Contains("<td>Définition <a class=\"lien\" href=\"Compta.html\"><code>Compta</code></a></td>", page);
+        Assert.Contains("<dt>Appelé par</dt><dd><span class=\"compte\">Aucun</span></dd>", page);
+
+        page = pages["Compta"];
+        Assert.DoesNotContain("data-deplier aria-pressed", page);
+        Assert.DoesNotContain("data-liens", page);
+        Assert.Contains("<dt>Appelé par</dt><dd><a class=\"lien\" href=\"DeclOrign.html\"><code>DeclOrign</code></a></dd>", page);
+
+        // Sans modèle de lien, les pages restent séparées ; le dépliage reste offert.
+        page = new VisualisationSentier(registre, new OptionsSentier { ModeleLienDefinition = null }).PageDefinition("DeclOrign");
+        Assert.DoesNotContain("data-liens", page);
+        Assert.DoesNotContain("class=\"lien\"", page);
+        Assert.Contains("data-deplier aria-pressed", page);
+        Assert.Contains("<td>Définition Compta</td>", page);
+
+        page = new VisualisationSentier(registre, new OptionsSentier { ModeleLienDefinition = "/processus?cle={0}" }).PageDefinition("DeclOrign");
+        Assert.Contains("href=\"/processus?cle=Compta\"", page);
     }
 
     [Fact]
@@ -100,10 +180,10 @@ public class SuiviTests
         Assert.StartsWith("flowchart LR", diagramme);
         Assert.Contains("subgraph i0[\"DeclOrign — instance 1 (en cours)\"]\n        direction LR", diagramme);
         Assert.Contains("subgraph i1[\"Compta — instance 3 (en cours)\"]", diagramme);
-        Assert.Contains("i0n0[\"valider<br/>ValiderDeclaration\"]:::visite", diagramme);
-        Assert.Contains("i0n5[[\"comptabilisation<br/>Compta\"]]:::courant", diagramme);
-        Assert.Contains("i0n4[/\"verification<br/>tâche VERIF\"/]\n", diagramme); // jamais traversé
-        Assert.Contains("i1n0[/\"comptabiliser<br/>tâche COMPTA\"/]:::courant", diagramme);
+        Assert.Contains("i0n0[\"valider\"]:::visite", diagramme);
+        Assert.Contains("i0n5[[\"comptabilisation\"]]:::courant", diagramme);
+        Assert.Contains("i0n4[/\"verification\"/]\n", diagramme); // jamais traversé
+        Assert.Contains("i1n0[/\"comptabiliser\"/]:::courant", diagramme);
         Assert.Contains("classDef courant", diagramme);
 
         // Terminée : seule la tête, arrêtée sur sa fin.
@@ -126,7 +206,7 @@ public class SuiviTests
         Assert.Contains("import mermaid from \"https://intranet.exemple/mermaid.mjs\"", page);
         // Le diagramme est encodé dans la page : le navigateur le rend à Mermaid tel quel.
         Assert.Contains("<pre class=\"mermaid\">\nflowchart LR\n", page);
-        Assert.Contains("n0[/&quot;controle&lt;br/&gt;tâche VERIF&quot;/]", page);
+        Assert.Contains("n0[/&quot;controle&quot;/]", page);
         Assert.Contains("<td><code>controle</code></td><td><span class=\"puce t-interactif\">Interactif</span></td><td>Tâche VERIF</td>", page);
         Assert.Contains("<td><code>verification</code></td><td><code>controle</code></td>", page); // correspondance
 
@@ -163,7 +243,7 @@ public class SuiviTests
         // Dans n'importe quel ordre ; sans historique, seul le nœud courant est en évidence.
         var diagramme = visualisation.DiagrammeInstance([.. instances.Reverse()], orientation: OrientationDiagramme.Verticale);
         Assert.StartsWith("flowchart TD", diagramme);
-        Assert.Contains("i0n5[[\"comptabilisation<br/>Compta\"]]:::courant", diagramme);
+        Assert.Contains("i0n5[[\"comptabilisation\"]]:::courant", diagramme);
         Assert.DoesNotContain(":::visite", diagramme);
         Assert.Contains("Aucun événement", visualisation.PageInstance(instances));
 
@@ -284,6 +364,36 @@ public class SuiviTests
     }
 
     /// <summary>La tâche « verification » est remplacée par une attente de signal : la correspondance ne peut pas s'appliquer.</summary>
+    private sealed class DetailRedondant : IDefinitionProcessus
+    {
+        public string Cle => "Redondant";
+
+        public void Definir(IProcessusBuilder p) => p
+            .Systeme<ValiderDeclaration>("ValiderDeclaration")
+            .SousProcessus("Compta", Comptabilisation.CLE_DEFINITION)
+            .Fin("fin");
+    }
+
+    private sealed class Appelant : IDefinitionProcessus
+    {
+        public string Cle => "Appelant";
+
+        public void Definir(IProcessusBuilder p) => p
+            .SousProcessus("appel", "Appele", s => s.Sur("refus", "fin-refus"))
+            .Fin("fin-ok")
+            .Fin("fin-refus");
+    }
+
+    private sealed class Appele : IDefinitionProcessus
+    {
+        public string Cle => "Appele";
+
+        public void Definir(IProcessusBuilder p) => p
+            .SousProcessus("encore", "Appele", s => s.Sur("refus", "refus"))
+            .Fin("ok")
+            .Fin("refus");
+    }
+
     private sealed class AutreNature : IDefinitionProcessus
     {
         public string Cle => "DeclOrign";
