@@ -427,4 +427,14 @@ public class SuiviTests
             .Fin("cotisee")
             .Correspondance("verification", "controle");
     }
+
+    [Theory]
+    [InlineData("ObtenirMontantDossier", "Obtenir montant dossier")]
+    [InlineData("LireDateEcheance", "Lire date echeance")]
+    [InlineData("ObtenirPDFClient", "Obtenir PDF client")]
+    [InlineData("CalculTVA2", "Calcul TVA 2")]
+    [InlineData("requeteSimple", "requete simple")]
+    [InlineData("Lire`1", "Lire")]
+    public void Libelle_de_requete_en_mots(string nom, string attendu)
+        => Assert.Equal(attendu, PageHtml.Mots(nom));
 }
