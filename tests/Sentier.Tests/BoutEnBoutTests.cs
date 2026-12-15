@@ -30,12 +30,12 @@ public class BoutEnBoutTests
         var verif = etat.RefTache!.Value;
 
         // Un appel que l'application n'a pas validé : rien n'a bougé pour l'appel suivant.
-        await app.AppelAsync(s => app.CompleterAsync(s, verif), valider: false);
+        await app.AppelAsync(s => app.CompleterAsync(s, verif, transition: "acceptee"), valider: false);
         Assert.Equal("verification", (await app.EtatAsync("decl-1"))!.NoeudCourant);
         Assert.Equal([("VERIF", "OUVERTE")], await app.TachesAsync("decl-1"));
 
         // Chaque appel validé est relu par le suivant, sur une autre connexion.
-        etat = await app.AppelAsync(s => app.CompleterAsync(s, verif, new Donnees().Avec(DeclarationOriginale.REFERENCE, "R-1")));
+        etat = await app.AppelAsync(s => app.CompleterAsync(s, verif, new Donnees().Avec(DeclarationOriginale.REFERENCE, "R-1"), "acceptee"));
         Assert.Equal("comptabiliser", etat.NoeudCourant);
         etat = await app.AppelAsync(s => app.CompleterAsync(s, etat.RefTache!.Value));
         Assert.Equal("attente-paiement", etat.NoeudCourant);
@@ -252,10 +252,10 @@ public class BoutEnBoutTests
         }
 
         /// <summary>Comme l'écran de la tâche : le bassin la marque terminée, puis le moteur avance.</summary>
-        public async Task<EtatInstance> CompleterAsync(ILifetimeScope s, long tache, Donnees? donnees = null)
+        public async Task<EtatInstance> CompleterAsync(ILifetimeScope s, long tache, Donnees? donnees = null, string? transition = null)
         {
             await s.Resolve<IDbConnection>().ExecuteAsync("UPDATE APP_TACHE SET STATUT = 'TERMINEE' WHERE ID = :tache", new { tache });
-            return await s.Resolve<IMoteurSentier>().CompleterTacheAsync(tache, "bob", donnees: donnees);
+            return await s.Resolve<IMoteurSentier>().CompleterTacheAsync(tache, "bob", transition, donnees);
         }
 
         public Task<EtatInstance?> EtatAsync(string cle) => AppelAsync(s => s.Resolve<IMoteurSentier>().ObtenirEtatAsync(cle));

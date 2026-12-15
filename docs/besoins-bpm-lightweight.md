@@ -62,8 +62,9 @@ public class DeclarationOriginale : IDefinitionProcessus
         .Interactif("verification", "VERIF", "VERIFICATEUR", t => t
             .Avant<PreparerVerification>()
             .Apres<ConsignerVerification>()
-            .Sur("refusee", "valider")           // retour en arrière
-            .Sur("doublon", "fin-doublon"))
+            .Transition("acceptee", "comptabilisation")
+            .Transition("refusee", "valider")           // retour en arrière
+            .Transition("doublon", "fin-doublon"))
         .SousProcessus("comptabilisation", TypeProcessus.COMPTABILISATION)
         .AttenteSignal("attente-paiement", "paiement-recu")
         .AttenteTemps("delai-grace", TimeSpan.FromDays(2))

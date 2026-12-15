@@ -127,7 +127,7 @@ public sealed class MoteurSentier : IMoteurSentier
         var instance = await depot.ChargerParTacheAsync(refTache, cancellationToken) ?? throw new TacheIntrouvableException(refTache);
         var noeud = (NoeudInteractif)NoeudAttendu(instance);
         var cible = transition is null
-            ? noeud.Suivant!
+            ? noeud.Suivant ?? throw new TransitionObligatoireException(noeud.Id, noeud.Transitions.Keys)
             : noeud.Transitions.TryGetValue(transition, out var nommee) ? nommee : throw new TransitionInconnueException(noeud.Id, transition);
 
         var appel = new Appel(acteur, false, options.NombreMaxEtapes, cancellationToken);

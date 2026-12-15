@@ -32,7 +32,7 @@ public class MoteurTests
         Assert.Equal("identifiee", finEnfant.NomFin);
 
         // Complétion : action « après », puis sous-processus qui attend à son tour.
-        etat = await moteur.CompleterTacheAsync(101, "bob", donnees: new Donnees().Avec(DeclarationOriginale.REFERENCE, "R-1"));
+        etat = await moteur.CompleterTacheAsync(101, "bob", "acceptee", new Donnees().Avec(DeclarationOriginale.REFERENCE, "R-1"));
         Assert.Equal("comptabiliser", etat.NoeudCourant);
         Assert.Equal("Compta", etat.CleDefinitionActive);
         Assert.Equal("DeclOrign", etat.CleDefinition);
@@ -115,6 +115,11 @@ public class MoteurTests
         Assert.NotEqual(etat.RefTache, suite.RefTache);
 
         await Assert.ThrowsAsync<TransitionInconnueException>(() => banc.Moteur.CompleterTacheAsync(suite.RefTache!.Value, "bob", "nimporte"));
+
+        // Le nœud déclare des transitions : en compléter la tâche sans transition est refusé, et rien ne bouge.
+        var obligatoire = await Assert.ThrowsAsync<TransitionObligatoireException>(() => banc.Moteur.CompleterTacheAsync(suite.RefTache!.Value, "bob"));
+        Assert.Contains("acceptee, refusee, doublon", obligatoire.Message);
+        Assert.Equal("verification", (await banc.Moteur.ObtenirEtatAsync("retour"))!.NoeudCourant);
         await Assert.ThrowsAsync<CleCorrelationDejaUtiliseeException>(() => banc.Moteur.DemarrerAsync(banc.Demande("retour")));
     }
 
@@ -452,7 +457,7 @@ public class MoteurTests
         Assert.Empty(banc.Bassin.Annulees);
 
         // L'attente de temps du parent s'interrompt comme son échéance : le processus se termine.
-        await moteur.CompleterTacheAsync(101, "bob");
+        await moteur.CompleterTacheAsync(101, "bob", "acceptee");
         await moteur.CompleterTacheAsync(102, "bob");
         await moteur.SignalerAsync("cle-1", "paiement-recu", "sys");
         var resultat = await moteur.InterrompreAttenteAsync("cle-1", "essai", noeud: "delai-grace");

@@ -219,8 +219,9 @@ public sealed class DemandeRemboursement : IDefinitionProcessus
         .Interactif("approbation", "APPROB_REMB", "GESTIONNAIRE", t => t
             .Avant<PreparerDossier>()
             .Apres<ConsignerApprobation>()
-            .Sur("refusee", "fin-refusee")
-            .Sur("a-corriger", "enregistrer"))
+            .Transition("approuvee", "paiement")
+            .Transition("refusee", "fin-refusee")
+            .Transition("a-corriger", "enregistrer"))
         .SousProcessus("paiement", Paiement.CLE_DEFINITION, s => s
             .Sur("echec", "fin-refusee"))
         .AttenteSignal("attente-confirmation", "paiement-confirme", s => s
@@ -281,7 +282,7 @@ p.AttenteTemps<DateLimiteContestation>("delai-contestation",
 
 - `Avant<TCommande>()` s'exécute dans l'appel qui crée la tâche, juste avant sa création.
 - `Apres<TCommande>()` s'exécute dans l'appel qui complète la tâche.
-- `Sur(transition, noeud)` déclare une transition nommée. À la complétion, l'appelant choisit une transition ; sans transition, l'instance va au nœud suivant.
+- `Transition(transition, noeud)` déclare une transition nommée. À la complétion, l'appelant choisit une transition. Dès qu'un nœud déclare une transition, elles deviennent obligatoires : il n'y a plus de suivant implicite, une complétion sans transition lève une `TransitionObligatoireException`, et `Aller` ne peut pas suivre ce nœud. Sans aucune transition déclarée, la complétion mène au nœud suivant.
 - `Echeance(duree, noeud)` ou `Echeance(variableDate, noeud)` déclare une escalade (voir plus bas).
 - `Assigner(assignation)` déclare à qui assigner la tâche (voir plus bas).
 - `Revision()` déclare la tâche comme tâche de révision : `DemandeTache.Revision` vaut `true` pour chaque tâche créée sur ce nœud, à chaque passage, et `DemandeTache.LogonTachePrecedente` porte le logon de celui qui a complété la tâche précédente. Sans cet appel, il vaut `false`. Le logon est lu dans l'historique : `Revision()` exige `HistoriqueActif`, sinon la construction du moteur lève une `SentierException`. Une sortie par échéance ou par repositionnement n'est pas une complétion.
@@ -303,7 +304,8 @@ Retour en correction après un refus, assigné au correcteur plutôt qu'à l'aut
 .Interactif("correction", "CORR", "CORRECTEUR", t => t
     .Assigner(Assignation.CompleteurDe("correction")))
 .Interactif("autorisation", "AUTOR", "AUTORISATEUR", t => t
-    .Sur("refuser", "correction"))
+    .Transition("autoriser", "autorisee")
+    .Transition("refuser", "correction"))
 .Fin("autorisee")
 ```
 
@@ -313,7 +315,7 @@ Retour en correction après un refus, assigné au correcteur plutôt qu'à l'aut
 
 - Le signal donné à `AttenteSignal` mène au nœud suivant.
 - `Signal(autreSignal, noeud)` accepte un autre signal, qui mène à son propre nœud.
-- `Sur(transition, noeud)` déclare une transition que l'émetteur du signal peut nommer pour choisir la destination.
+- `Transition(transition, noeud)` déclare une transition que l'émetteur du signal peut nommer pour choisir la destination.
 - `Groupe(variable)` ou `Groupe("valeur")` abonne l'instance à un groupe de corrélation (voir plus bas).
 - `Echeance(duree, noeud)` ou `Echeance(variableDate, noeud)` déclare une escalade (voir plus bas).
 - `SurInterruption(noeud)` déclare le nœud visé quand l'attente est interrompue (section 6.6). Sans cette déclaration, l'interruption mène au nœud suivant.
@@ -556,7 +558,7 @@ Chaque appel retourne un `EtatInstance` ; `ObtenirEtatAsync(cleCorrelation)` le 
 Quand l'utilisateur termine sa tâche dans le bassin, l'application en avise le moteur avec la référence de la tâche :
 
 ```csharp
-// suite normale
+// nœud sans transition déclarée : suite normale
 await moteur.CompleterTacheAsync(refTache, "bob", cancellationToken: ct);
 
 // transition nommée, avec des données versées dans les variables
@@ -567,6 +569,7 @@ await moteur.CompleterTacheAsync(refTache, "bob", "refusee",
 - Les données sont versées dans les variables avant la commande `Apres`.
 - `TacheIntrouvableException` si aucune instance en cours n'attend cette tâche : compléter deux fois la même tâche ne fait pas avancer deux fois.
 - `TransitionInconnueException` si la transition n'est pas déclarée sur le nœud.
+- `TransitionObligatoireException` si le nœud déclare des transitions et que l'appel n'en nomme aucune.
 
 ### 6.4 Envoyer un signal
 
@@ -891,6 +894,7 @@ Toutes dérivent de `SentierException`.
 | `CleCorrelationDejaUtiliseeException` | Une instance de tête existe déjà avec cette clé de corrélation. |
 | `TacheIntrouvableException` | Aucune instance en cours n'attend cette tâche. |
 | `TransitionInconnueException` | La transition n'est pas déclarée sur le nœud. |
+| `TransitionObligatoireException` | Le nœud déclare des transitions et la complétion n'en nomme aucune. |
 | `NoeudInconnuException` | L'instance est arrêtée sur un nœud retiré, sans correspondance. |
 | `ConflitConcurrenceException` | L'instance a été modifiée par un autre appel. |
 | `BoucleSansFinException` | Plus de `NombreMaxEtapes` nœuds exécutés dans un même appel. |

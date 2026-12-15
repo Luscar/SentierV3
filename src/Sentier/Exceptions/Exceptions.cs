@@ -23,6 +23,10 @@ public sealed class TacheIntrouvableException(long refTache)
 public sealed class TransitionInconnueException(string noeud, string transition)
     : SentierException($"Le nœud « {noeud} » n'a pas de transition « {transition} ».");
 
+/// <summary>Le nœud déclare des transitions : la complétion doit en nommer une.</summary>
+public sealed class TransitionObligatoireException(string noeud, IEnumerable<string> transitions)
+    : SentierException($"Le nœud « {noeud} » exige une transition : {string.Join(", ", transitions)}.");
+
 /// <summary>L'instance est arrêtée sur un nœud qui n'existe plus et qui n'a pas de correspondance.</summary>
 public sealed class NoeudInconnuException(string cleDefinition, string noeud)
     : SentierException($"La définition « {cleDefinition} » n'a pas de nœud « {noeud} » ni de correspondance pour lui.");

@@ -88,7 +88,8 @@ public class RevisionTests
             .Interactif("saisie", "SAIS", "AGENT")
             .Interactif("revision", "REVI", "REVISEUR", t => t
                 .Revision()
-                .Sur("refuser", "saisie")
+                .Transition("accepter", "revisee")
+                .Transition("refuser", "saisie")
                 .Echeance(TimeSpan.FromDays(3), "revision"))
             .Fin("revisee");
     }

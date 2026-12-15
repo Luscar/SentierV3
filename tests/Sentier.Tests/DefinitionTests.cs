@@ -39,7 +39,7 @@ public class DefinitionTests
     public void Identifiant_en_double_cible_inexistante_noeud_inatteignable_et_sans_fin()
     {
         var erreurs = Erreurs(p => p
-            .AttenteSignal("a", "s", s => s.Sur("x", "nulle-part"))
+            .AttenteSignal("a", "s", s => s.Transition("x", "nulle-part"))
             .Fin("fin")
             .AttenteSignal("a", "s")
             .AttenteSignal("perdu", "s").Aller("perdu"));
@@ -52,6 +52,28 @@ public class DefinitionTests
             .AttenteSignal("rond", "s").Aller("rond")
             .Fin("fin"));
         Assert.Contains("« rond » n'aboutit à aucune fin", Assert.Single(erreurs));
+    }
+
+    [Fact]
+    public void Un_noeud_interactif_a_transitions_n_a_pas_de_suivant_implicite()
+    {
+        // Le nœud qui suit dans le texte n'est plus atteint par défaut.
+        var erreurs = Erreurs(p => p
+            .Interactif("t", "T", "ROLE", t => t.Transition("ok", "fin"))
+            .Fin("oublie")
+            .Fin("fin"));
+        Assert.Contains("« oublie » est inatteignable", Assert.Single(erreurs));
+
+        // Dernier nœud du texte : sans suivant à trouver, il n'est pas en faute.
+        DefinitionProcessus.Construire(new Definition(p => p
+            .Interactif("t", "T", "ROLE", t => t.Transition("ok", "fin").Transition("revoir", "u"))
+            .Fin("fin")
+            .Interactif("u", "U", "ROLE", t => t.Transition("ok", "fin"))));
+
+        erreurs = Erreurs(p => p
+            .Interactif("t", "T", "ROLE", t => t.Transition("ok", "fin")).Aller("fin")
+            .Fin("fin"));
+        Assert.Contains("Aller(« fin ») doit suivre un nœud qui a une suite", Assert.Single(erreurs));
     }
 
     [Fact]
