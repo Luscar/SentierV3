@@ -70,7 +70,7 @@ internal static class PageHtml
         .t-signal { background: #fce7f3; color: #be185d; }
         .t-temps { background: #cffafe; color: #0e7490; }
         .t-sous { background: #ede9fe; color: #6d28d9; }
-        .t-fin { background: var(--gris-doux); color: var(--gris); }
+        .t-fin { background: var(--rouge-doux); color: var(--rouge); }
         @media (prefers-color-scheme: dark) {
           .t-signal { background: #3b1027; color: #f9a8d4; } .t-temps { background: #0c3340; color: #67e8f9; } .t-sous { background: #2b1d55; color: #c4b5fd; }
         }
@@ -85,7 +85,7 @@ internal static class PageHtml
         .zone-diagramme:fullscreen { background-color: var(--surface); max-height: none; }
         pre.mermaid { margin: 0; background: transparent; font-family: var(--mono); font-size: .8rem; color: var(--texte-doux); }
         pre.mermaid svg { max-width: none; height: auto; }
-        pre.mermaid svg .state-start { fill: var(--texte-doux) !important; stroke: var(--texte-doux) !important; r: 10px; }
+        pre.mermaid svg .state-start { fill: var(--vert) !important; stroke: var(--vert) !important; r: 10px; }
         /* Mermaid mesure les libellés dans la page avant de tracer les formes : ces réglages changent donc leur taille, flèches comprises. */
         svg[id^="diagramme-"] :is(.node.tSysteme, .node.tSous) .nodeLabel { display: inline-block; padding: 9px 0; }
         svg[id^="diagramme-"] .node.tDecision .nodeLabel { font-size: .82em; }

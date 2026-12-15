@@ -15,7 +15,7 @@ internal static class DiagrammeMermaid
             classDef tSignal fill:#fce7f3,stroke:#be185d,color:#be185d
             classDef tTemps fill:#cffafe,stroke:#0e7490,color:#0e7490
             classDef tSous fill:#ede9fe,stroke:#6d28d9,color:#6d28d9
-            classDef tFin fill:#e2e8f0,stroke:#475569,color:#475569
+            classDef tFin fill:#fee2e2,stroke:#b91c1c,color:#b91c1c
         """;
 
     /// <summary>Parcours d'une instance : seule la bordure change, la couleur du type reste.</summary>
