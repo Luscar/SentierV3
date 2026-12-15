@@ -72,25 +72,26 @@ public class SuiviTests
         var diagramme = visualisation.DiagrammeDefinition("DeclOrign");
         Assert.StartsWith("flowchart LR", diagramme);
         Assert.StartsWith("flowchart TD", visualisation.DiagrammeDefinition("DeclOrign", OrientationDiagramme.Verticale));
-        Assert.Contains("n0[\"valider\"]", diagramme);
-        Assert.Contains("n3{\"a-verifier\"}", diagramme);
+        Assert.Contains("n0[\"valider\"]:::tSysteme", diagramme);
+        Assert.Contains("n3{\"a-verifier\"}:::tDecision", diagramme);
         Assert.Contains("n4[/\"verification\"/]", diagramme);
-        Assert.Contains("n5[[\"comptabilisation\"]]", diagramme);
+        Assert.Contains("n5[[\"comptabilisation\"]]:::tSous", diagramme);
         Assert.Contains("n7{{\"delai-grace<br/>2 j\"}}", diagramme);
-        Assert.Contains("n9(((\"fin-doublon<br/>doublon\")))", diagramme);
+        Assert.Contains("n9(((\"doublon\")))", diagramme);
         Assert.Contains("n3 -->|\"True\"| n4", diagramme);
         Assert.Contains("n3 -->|\"sinon\"| n5", diagramme);
         Assert.Contains("n4 -->|\"refusee\"| n0", diagramme);
         Assert.Contains("n6 -->|\"paiement-recu\"| n7", diagramme);
         Assert.Contains("n6 -->|\"paiement-refuse\"| n10", diagramme);
-        Assert.DoesNotContain("classDef", diagramme);
+        Assert.Contains("classDef tSysteme fill:#dbeafe,stroke:#1d4ed8", diagramme);
+        Assert.DoesNotContain("classDef courant", diagramme);
         Assert.Throws<DefinitionInconnueException>(() => visualisation.DiagrammeDefinition("absente"));
     }
 
     [Fact]
     public void Diagramme_sans_detail_redondant_pour_une_fin()
     {
-        // Commande et définition appelée sont dans la table des nœuds ; un nom de fin identique à l'identifiant n'est pas répété.
+        // Commande et définition appelée sont dans la table des nœuds ; une fin ne montre que son nom.
         var visualisation = new VisualisationSentier(
             new RegistreDefinitions([new DetailRedondant(), .. SOUS_PROCESSUS]), new OptionsSentier());
         var diagramme = visualisation.DiagrammeDefinition("Redondant");
@@ -108,7 +109,7 @@ public class SuiviTests
         Assert.DoesNotContain("subgraph", visualisation.DiagrammeDefinition("DeclOrign"));
 
         var diagramme = visualisation.DiagrammeDefinition("DeclOrign", deplierSousProcessus: true);
-        Assert.Contains("    subgraph n2[\"identification · Identif\"]\n        direction LR\n        n2s0[\"identifier\"]\n", diagramme);
+        Assert.Contains("    subgraph n2[\"identification · Identif\"]\n        direction LR\n        n2s0[\"identifier\"]:::tSysteme\n", diagramme);
         Assert.Contains("    subgraph n5[\"comptabilisation · Compta\"]\n", diagramme);
         Assert.Contains("        n5s0 --> n5s1\n", diagramme);
         // Les flèches vers le sous-processus entrent par son premier nœud ; sa fin mène à la suite du parent.
@@ -131,7 +132,7 @@ public class SuiviTests
         Assert.Contains("n0s2 --> n2\n", diagramme);  // fin « refus » → fin-refus
 
         // L'appelé s'appelle lui-même : l'appel récursif reste un simple nœud.
-        Assert.Contains("        n0s0[[\"encore\"]]\n", diagramme);
+        Assert.Contains("        n0s0[[\"encore\"]]:::tSous\n", diagramme);
         Assert.Contains("        n0s0 -->|\"refus\"| n0s2\n", diagramme);
         Assert.DoesNotContain("n0s0s", diagramme);
     }
@@ -180,10 +181,11 @@ public class SuiviTests
         Assert.StartsWith("flowchart LR", diagramme);
         Assert.Contains("subgraph i0[\"DeclOrign — instance 1 (en cours)\"]\n        direction LR", diagramme);
         Assert.Contains("subgraph i1[\"Compta — instance 3 (en cours)\"]", diagramme);
-        Assert.Contains("i0n0[\"valider\"]:::visite", diagramme);
-        Assert.Contains("i0n5[[\"comptabilisation\"]]:::courant", diagramme);
-        Assert.Contains("i0n4[/\"verification\"/]\n", diagramme); // jamais traversé
-        Assert.Contains("i1n0[/\"comptabiliser\"/]:::courant", diagramme);
+        Assert.Contains("i0n0[\"valider\"]:::tSysteme\n", diagramme);
+        Assert.Contains("i0n5[[\"comptabilisation\"]]:::tSous\n", diagramme);
+        Assert.Matches(@"\n    class (i0n\d+,)*i0n0(,i0n\d+)* visite\n", diagramme);
+        Assert.DoesNotContain("i0n4,", diagramme); // jamais traversé
+        Assert.Contains("\n    class i0n5,i1n0 courant\n", diagramme);
         Assert.Contains("classDef courant", diagramme);
 
         // Terminée : seule la tête, arrêtée sur sa fin.
@@ -191,7 +193,8 @@ public class SuiviTests
         await banc.Moteur.CompleterTacheAsync(etat.RefTache!.Value, "bob", "doublon");
         diagramme = await suivi.DiagrammeInstanceAsync("y");
         Assert.Contains("(terminée)", diagramme);
-        Assert.Contains("i0n9(((\"fin-doublon<br/>doublon\"))):::courant", diagramme);
+        Assert.Contains("i0n9(((\"doublon\"))):::tFin", diagramme);
+        Assert.Contains("\n    class i0n9 courant\n", diagramme);
         Assert.DoesNotContain("subgraph i1", diagramme);
     }
 
@@ -223,7 +226,7 @@ public class SuiviTests
         Assert.Contains("<tr class=\"courant\"><td><code>comptabiliser</code></td>", page);
         Assert.Contains("<li class=\"e-sortie\">", page);
         Assert.Contains("<code>a-verifier</code><span class=\"puce\">SORTIE</span><span class=\"fleche\">→</span><code>False</code>", page);
-        Assert.Contains(":::courant", page);
+        Assert.Contains("class i0n5,i1n0 courant", page);
     }
 
     [Fact]
@@ -243,8 +246,8 @@ public class SuiviTests
         // Dans n'importe quel ordre ; sans historique, seul le nœud courant est en évidence.
         var diagramme = visualisation.DiagrammeInstance([.. instances.Reverse()], orientation: OrientationDiagramme.Verticale);
         Assert.StartsWith("flowchart TD", diagramme);
-        Assert.Contains("i0n5[[\"comptabilisation\"]]:::courant", diagramme);
-        Assert.DoesNotContain(":::visite", diagramme);
+        Assert.Contains("\n    class i0n5,i1n0 courant\n", diagramme);
+        Assert.DoesNotContain(" visite\n", diagramme);
         Assert.Contains("Aucun événement", visualisation.PageInstance(instances));
 
         Assert.Throws<ArgumentException>(() => visualisation.PageInstance(instances.Where(i => !i.EstTete).ToArray()));

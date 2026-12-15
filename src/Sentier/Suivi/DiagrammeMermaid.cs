@@ -6,9 +6,21 @@ namespace Sentier;
 /// <summary>Rend une définition en flowchart Mermaid. Les nœuds reçoivent un identifiant neutre ; le leur est dans le libellé.</summary>
 internal static class DiagrammeMermaid
 {
-    private const string STYLES = """
-            classDef visite fill:#e6f4ea,stroke:#34a853,color:#000
-            classDef courant fill:#fde293,stroke:#e37400,stroke-width:3px,color:#000
+    /// <summary>Couleurs des types de nœud : les mêmes que les puces de la table des nœuds.</summary>
+    private const string TYPES = """
+            classDef tSysteme fill:#dbeafe,stroke:#1d4ed8,color:#1d4ed8
+            classDef tDecision fill:#fef3c7,stroke:#b45309,color:#b45309
+            classDef tInteractif fill:#eef2ff,stroke:#4f46e5,color:#4f46e5
+            classDef tSignal fill:#fce7f3,stroke:#be185d,color:#be185d
+            classDef tTemps fill:#cffafe,stroke:#0e7490,color:#0e7490
+            classDef tSous fill:#ede9fe,stroke:#6d28d9,color:#6d28d9
+            classDef tFin fill:#e2e8f0,stroke:#475569,color:#475569
+        """;
+
+    /// <summary>Parcours d'une instance : seule la bordure change, la couleur du type reste.</summary>
+    private const string PARCOURS = """
+            classDef visite stroke:#15803d,stroke-width:3px
+            classDef courant stroke:#e37400,stroke-width:5px
         """;
 
     private static string Entete(OrientationDiagramme orientation) => orientation == OrientationDiagramme.Horizontale ? "LR" : "TD";
@@ -25,6 +37,7 @@ internal static class DiagrammeMermaid
         var sortie = new StringBuilder($"flowchart {Entete(orientation)}\n");
         new Redacteur(sortie, Entete(orientation), deplier, sousProcessus)
             .Ecrire(definition, "n", "    ", null, new HashSet<string>());
+        sortie.Append(TYPES).Append('\n');
         return sortie.ToString();
     }
 
@@ -43,7 +56,10 @@ internal static class DiagrammeMermaid
             redacteur.Ecrire(definition, $"i{i}n", "        ", courant, visites);
             sortie.Append("    end\n");
         }
-        sortie.Append(STYLES).Append('\n');
+        sortie.Append(TYPES).Append('\n').Append(PARCOURS).Append('\n');
+        // Après les types : la bordure du parcours l'emporte sur celle du type.
+        if (redacteur.Visites.Count > 0) sortie.Append($"    class {string.Join(',', redacteur.Visites)} visite\n");
+        if (redacteur.Courants.Count > 0) sortie.Append($"    class {string.Join(',', redacteur.Courants)} courant\n");
         return sortie.ToString();
     }
 
@@ -52,6 +68,8 @@ internal static class DiagrammeMermaid
     {
         private static readonly IReadOnlySet<string> AUCUN = new HashSet<string>();
         private readonly HashSet<string> ouvertes = new(StringComparer.Ordinal);
+        public List<string> Visites { get; } = [];
+        public List<string> Courants { get; } = [];
 
         /// <returns>L'identifiant Mermaid du premier nœud, et celui de chaque fin avec son nom.</returns>
         public (string Entree, List<(string Id, string NomFin)> Fins) Ecrire(DefinitionProcessus definition, string prefixe,
@@ -78,8 +96,9 @@ internal static class DiagrammeMermaid
                         continue;
                     }
                 }
-                var classe = noeud.Id == courant ? ":::courant" : visites.Contains(noeud.Id) ? ":::visite" : "";
-                sortie.Append($"{retrait}{id}{Forme(noeud)}{classe}\n");
+                if (noeud.Id == courant) Courants.Add(id);
+                else if (visites.Contains(noeud.Id)) Visites.Add(id);
+                sortie.Append($"{retrait}{id}{Forme(noeud)}{(Type(noeud) is { } type ? $":::{type}" : "")}\n");
             }
 
             string Entree(string noeud) => deplies.TryGetValue(noeud, out var d) ? d.Entree : ids[noeud];
@@ -113,7 +132,7 @@ internal static class DiagrammeMermaid
 
     /// <summary>
     /// Forme du nœud et son identifiant. Commande, requête, tâche et définition appelée sont dans la table des nœuds ;
-    /// seuls le délai d'une attente et le nom d'une fin, qui changent la lecture du chemin, sont ajoutés.
+    /// le délai d'une attente, qui change la lecture du chemin, est ajouté. Une fin ne montre que son nom.
     /// </summary>
     private static string Forme(Noeud noeud) => noeud switch
     {
@@ -122,8 +141,21 @@ internal static class DiagrammeMermaid
         NoeudAttenteSignal => $"([\"{Libelle(noeud, null)}\"])",
         NoeudAttenteTemps temps => $"{{{{\"{Libelle(noeud, temps.Duree is { } duree ? Duree(duree) : null)}\"}}}}",
         NoeudSousProcessus => $"[[\"{Libelle(noeud, null)}\"]]",
-        NoeudFin fin => $"(((\"{Libelle(noeud, fin.NomFin)}\")))",
+        NoeudFin fin => $"(((\"{Texte(fin.NomFin)}\")))",
         _ => $"[\"{Libelle(noeud, null)}\"]",
+    };
+
+    /// <summary>Classe de couleur du type de nœud, comme la puce de la table des nœuds.</summary>
+    private static string? Type(Noeud noeud) => noeud switch
+    {
+        NoeudSysteme => "tSysteme",
+        NoeudDecision => "tDecision",
+        NoeudInteractif => "tInteractif",
+        NoeudAttenteSignal => "tSignal",
+        NoeudAttenteTemps => "tTemps",
+        NoeudSousProcessus => "tSous",
+        NoeudFin => "tFin",
+        _ => null,
     };
 
     /// <summary>Sorties d'un nœud : libellé de la flèche, nœud visé, et pointillé pour une escalade ou une interruption.</summary>
