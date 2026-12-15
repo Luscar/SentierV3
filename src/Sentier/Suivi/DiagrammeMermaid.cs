@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Sentier;
 
@@ -144,7 +145,7 @@ internal static class DiagrammeMermaid
     /// </summary>
     private static string Forme(Noeud noeud) => noeud switch
     {
-        NoeudDecision => $"{{\"{Lignes(PageHtml.Mots(noeud.Id))}\"}}",
+        NoeudDecision => $"{{\"{Lignes(Mots(noeud.Id))}\"}}",
         NoeudInteractif => $"[/\"{Libelle(noeud, null)}\"/]",
         NoeudAttenteSignal => $"([\"{Libelle(noeud, null)}\"])",
         NoeudAttenteTemps temps => $"{{{{\"{Libelle(noeud, temps.Duree is { } duree ? Duree(duree) : null)}\"}}}}",
@@ -208,8 +209,8 @@ internal static class DiagrammeMermaid
     /// <summary>L'identifiant du nœud coupé en mots, puis son détail sur une seconde ligne s'il dit autre chose.</summary>
     private static string Libelle(Noeud noeud, string? detail)
         => detail is null || string.Equals(detail, noeud.Id, StringComparison.OrdinalIgnoreCase)
-            ? Texte(PageHtml.Mots(noeud.Id))
-            : $"{Texte(PageHtml.Mots(noeud.Id))}<br/>{Texte(detail)}";
+            ? Texte(Mots(noeud.Id))
+            : $"{Texte(Mots(noeud.Id))}<br/>{Texte(detail)}";
 
     /// <summary>Un nom de fin coupé aux espaces en lignes courtes : le cercle, dont le diamètre suit le libellé, reste petit.</summary>
     private static string Lignes(string texte)
@@ -219,6 +220,19 @@ internal static class DiagrammeMermaid
             if (lignes.Count > 0 && lignes[^1].Length + 1 + mot.Length <= 12) lignes[^1] += " " + mot;
             else lignes.Add(mot);
         return string.Join("<br/>", lignes.Select(Texte));
+    }
+
+    /// <summary>
+    /// Un identifiant en camel case coupé en mots : ObtenirMontantDossier donne « Obtenir montant dossier ».
+    /// Le premier mot et les sigles (PDF, TVA) gardent leur casse.
+    /// </summary>
+    internal static string Mots(string nom)
+    {
+        if (nom.IndexOf('`') is >= 0 and var arite) nom = nom[..arite];
+        // Espace aux frontières du camel case seulement : tirets et soulignés restent tels quels.
+        var coupe = Regex.Replace(nom, @"(?<=[\p{Ll}\d])(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})|(?<=\p{L})(?=\d)", " ");
+        return string.Join(" ", coupe.Split(' ').Select((mot, i) =>
+            i > 0 && mot.Length > 1 && char.IsUpper(mot[0]) && char.IsLower(mot[1]) ? char.ToLowerInvariant(mot[0]) + mot[1..] : mot));
     }
 
     internal static string Duree(TimeSpan duree)

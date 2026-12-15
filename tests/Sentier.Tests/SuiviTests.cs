@@ -437,6 +437,6 @@ public class SuiviTests
     [InlineData("Lire`1", "Lire")]
     [InlineData("a-verifier", "a-verifier")]
     [InlineData("delai-grace", "delai-grace")]
-    public void Libelle_de_requete_en_mots(string nom, string attendu)
-        => Assert.Equal(attendu, PageHtml.Mots(nom));
+    public void Identifiant_coupe_en_mots(string nom, string attendu)
+        => Assert.Equal(attendu, DiagrammeMermaid.Mots(nom));
 }
