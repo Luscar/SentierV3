@@ -178,29 +178,48 @@ internal static class PageHtml
             cible.addEventListener("click", e => { e.stopPropagation(); location.href = url; });
           }
         };
-        // Flèches à angles droits (courbe « step ») : chaque coin est arrondi d'un petit rayon.
-        const RAYON = 8;
+        // Flèches à angles droits ou à 45° : la courbe « step » de Mermaid donne des coins droits, chacun est
+        // coupé d'un biseau à 45° aussi grand que les segments voisins le permettent, puis tout coin est arrondi.
+        const RAYON = 6, DEPART = 6, ARRIVEE = 14;
+        const longueur = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+        // Sans points confondus ni alignés : chaque point restant est un coin.
+        const nettoyer = points => {
+          const p = [];
+          for (const q of points) {
+            const a = p.at(-1), b = p.at(-2);
+            if (a && longueur(a, q) < .5) continue;
+            if (a && b && Math.abs((a.x - b.x) * (q.y - b.y) - (a.y - b.y) * (q.x - b.x)) < .5 * longueur(b, q)) p.pop();
+            p.push(q);
+          }
+          return p;
+        };
+        const biseauter = p => {
+          const q = [p[0]], dernier = p.length - 2;
+          for (let i = 1; i < p.length - 1; i++) {
+            const [a, c, b] = [p[i - 1], p[i], p[i + 1]];
+            const l1 = longueur(a, c), l2 = longueur(c, b);
+            const u = { x: (c.x - a.x) / l1, y: (c.y - a.y) / l1 }, w = { x: (b.x - c.x) / l2, y: (b.y - c.y) / l2 };
+            // Un segment entre deux coins se partage ; près des nœuds, un bout reste droit pour la pointe.
+            const d = Math.min(i === 1 ? l1 - DEPART : l1 / 2, i === dernier ? l2 - ARRIVEE : l2 / 2);
+            if (Math.abs(u.x * w.x + u.y * w.y) > .01 || d < 1) { q.push(c); continue; }
+            q.push({ x: c.x - u.x * d, y: c.y - u.y * d }, { x: c.x + w.x * d, y: c.y + w.y * d });
+          }
+          q.push(p.at(-1));
+          return nettoyer(q);
+        };
         const arrondir = () => {
           for (const chemin of svg.querySelectorAll("path.flowchart-link, .edgePaths path")) {
             const n = (chemin.getAttribute("d") ?? "").match(/-?\d*\.?\d+(?:e-?\d+)?/gi)?.map(Number) ?? [];
             if (n.length < 6 || /[CQSAZ]/i.test(chemin.getAttribute("d"))) continue;
-            const p = [];
-            for (let i = 0; i + 1 < n.length; i += 2) {
-              const q = { x: n[i], y: n[i + 1] }, a = p.at(-1), b = p.at(-2);
-              if (a && Math.hypot(q.x - a.x, q.y - a.y) < .01) continue;
-              // Point aligné avec les deux précédents : il prolonge le segment.
-              if (a && b && Math.abs((a.x - b.x) * (q.y - b.y) - (a.y - b.y) * (q.x - b.x)) < .01) p.pop();
-              p.push(q);
-            }
-            // Décrochage de moins de 2 px entre deux points : la ligne reste droite.
-            for (let i = 1; i + 2 < p.length; i++)
-              if (Math.hypot(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y) < 2) { p.splice(i, 2); i--; }
+            const points = [];
+            for (let i = 0; i + 1 < n.length; i += 2) points.push({ x: n[i], y: n[i + 1] });
+            let p = nettoyer(points);
             if (p.length < 3) continue;
+            p = biseauter(p);
             let d = `M${p[0].x},${p[0].y}`;
             for (let i = 1; i < p.length - 1; i++) {
               const [a, c, b] = [p[i - 1], p[i], p[i + 1]];
-              const l1 = Math.hypot(c.x - a.x, c.y - a.y), l2 = Math.hypot(b.x - c.x, b.y - c.y);
-              const r = Math.min(RAYON, l1 / 2, l2 / 2);
+              const l1 = longueur(a, c), l2 = longueur(c, b), r = Math.min(RAYON, l1 / 2, l2 / 2);
               d += `L${c.x + (a.x - c.x) * r / l1},${c.y + (a.y - c.y) * r / l1}`
                 + `Q${c.x},${c.y} ${c.x + (b.x - c.x) * r / l2},${c.y + (b.y - c.y) * r / l2}`;
             }
