@@ -72,10 +72,10 @@ public class SuiviTests
         var diagramme = visualisation.DiagrammeDefinition("DeclOrign");
         Assert.StartsWith("flowchart LR", diagramme);
         Assert.StartsWith("flowchart TD", visualisation.DiagrammeDefinition("DeclOrign", OrientationDiagramme.Verticale));
-        Assert.Contains("n0[\"valider<br/>ValiderDeclaration\"]", diagramme);
-        Assert.Contains("n3{\"a-verifier<br/>DoitEtreVerifiee\"}", diagramme);
-        Assert.Contains("n4[/\"verification<br/>tâche VERIF\"/]", diagramme);
-        Assert.Contains("n5[[\"comptabilisation<br/>Compta\"]]", diagramme);
+        Assert.Contains("n0[\"valider\"]", diagramme);
+        Assert.Contains("n3{\"a-verifier\"}", diagramme);
+        Assert.Contains("n4[/\"verification\"/]", diagramme);
+        Assert.Contains("n5[[\"comptabilisation\"]]", diagramme);
         Assert.Contains("n7{{\"delai-grace<br/>2 j\"}}", diagramme);
         Assert.Contains("n9(((\"fin-doublon<br/>doublon\")))", diagramme);
         Assert.Contains("n3 -->|\"True\"| n4", diagramme);
@@ -88,9 +88,9 @@ public class SuiviTests
     }
 
     [Fact]
-    public void Diagramme_sans_detail_redondant()
+    public void Diagramme_sans_detail_redondant_pour_une_fin()
     {
-        // Un détail identique à l'identifiant du nœud n'est pas répété sur une seconde ligne.
+        // Commande et définition appelée sont dans la table des nœuds ; un nom de fin identique à l'identifiant n'est pas répété.
         var visualisation = new VisualisationSentier(
             new RegistreDefinitions([new DetailRedondant(), .. SOUS_PROCESSUS]), new OptionsSentier());
         var diagramme = visualisation.DiagrammeDefinition("Redondant");
@@ -113,10 +113,10 @@ public class SuiviTests
         Assert.StartsWith("flowchart LR", diagramme);
         Assert.Contains("subgraph i0[\"DeclOrign — instance 1 (en cours)\"]\n        direction LR", diagramme);
         Assert.Contains("subgraph i1[\"Compta — instance 3 (en cours)\"]", diagramme);
-        Assert.Contains("i0n0[\"valider<br/>ValiderDeclaration\"]:::visite", diagramme);
-        Assert.Contains("i0n5[[\"comptabilisation<br/>Compta\"]]:::courant", diagramme);
-        Assert.Contains("i0n4[/\"verification<br/>tâche VERIF\"/]\n", diagramme); // jamais traversé
-        Assert.Contains("i1n0[/\"comptabiliser<br/>tâche COMPTA\"/]:::courant", diagramme);
+        Assert.Contains("i0n0[\"valider\"]:::visite", diagramme);
+        Assert.Contains("i0n5[[\"comptabilisation\"]]:::courant", diagramme);
+        Assert.Contains("i0n4[/\"verification\"/]\n", diagramme); // jamais traversé
+        Assert.Contains("i1n0[/\"comptabiliser\"/]:::courant", diagramme);
         Assert.Contains("classDef courant", diagramme);
 
         // Terminée : seule la tête, arrêtée sur sa fin.
@@ -139,7 +139,7 @@ public class SuiviTests
         Assert.Contains("import mermaid from \"https://intranet.exemple/mermaid.mjs\"", page);
         // Le diagramme est encodé dans la page : le navigateur le rend à Mermaid tel quel.
         Assert.Contains("<pre class=\"mermaid\">\nflowchart LR\n", page);
-        Assert.Contains("n0[/&quot;controle&lt;br/&gt;tâche VERIF&quot;/]", page);
+        Assert.Contains("n0[/&quot;controle&quot;/]", page);
         Assert.Contains("<td><code>controle</code></td><td><span class=\"puce t-interactif\">Interactif</span></td><td>Tâche VERIF</td>", page);
         Assert.Contains("<td><code>verification</code></td><td><code>controle</code></td>", page); // correspondance
 
@@ -176,7 +176,7 @@ public class SuiviTests
         // Dans n'importe quel ordre ; sans historique, seul le nœud courant est en évidence.
         var diagramme = visualisation.DiagrammeInstance([.. instances.Reverse()], orientation: OrientationDiagramme.Verticale);
         Assert.StartsWith("flowchart TD", diagramme);
-        Assert.Contains("i0n5[[\"comptabilisation<br/>Compta\"]]:::courant", diagramme);
+        Assert.Contains("i0n5[[\"comptabilisation\"]]:::courant", diagramme);
         Assert.DoesNotContain(":::visite", diagramme);
         Assert.Contains("Aucun événement", visualisation.PageInstance(instances));
 

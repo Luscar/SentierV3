@@ -60,16 +60,19 @@ internal static class DiagrammeMermaid
             }
     }
 
+    /// <summary>
+    /// Forme du nœud et son identifiant. Commande, requête, tâche et définition appelée sont dans la table des nœuds ;
+    /// seuls le délai d'une attente et le nom d'une fin, qui changent la lecture du chemin, sont ajoutés.
+    /// </summary>
     private static string Forme(Noeud noeud) => noeud switch
     {
-        NoeudSysteme systeme => $"[\"{Libelle(noeud, systeme.Commande.Type.Name)}\"]",
-        NoeudDecision decision => $"{{\"{Libelle(noeud, decision.Requete?.Type.Name)}\"}}",
-        NoeudInteractif interactif => $"[/\"{Libelle(noeud, $"tâche {interactif.CodeTache}")}\"/]",
-        NoeudAttenteSignal signal => $"([\"{Libelle(noeud, signal.Groupe is null ? "signal" : "signal de groupe")}\"])",
-        NoeudAttenteTemps temps => $"{{{{\"{Libelle(noeud, temps.Duree is { } duree ? Duree(duree) : temps.Requete is { } requete ? $"date de {requete.Type.Name}" : $"date {temps.Date}")}\"}}}}",
-        NoeudSousProcessus sousProcessus => $"[[\"{Libelle(noeud, sousProcessus.CleDefinition)}\"]]",
+        NoeudDecision => $"{{\"{Libelle(noeud, null)}\"}}",
+        NoeudInteractif => $"[/\"{Libelle(noeud, null)}\"/]",
+        NoeudAttenteSignal => $"([\"{Libelle(noeud, null)}\"])",
+        NoeudAttenteTemps temps => $"{{{{\"{Libelle(noeud, temps.Duree is { } duree ? Duree(duree) : null)}\"}}}}",
+        NoeudSousProcessus => $"[[\"{Libelle(noeud, null)}\"]]",
         NoeudFin fin => $"(((\"{Libelle(noeud, fin.NomFin)}\")))",
-        _ => $"[\"{Texte(noeud.Id)}\"]",
+        _ => $"[\"{Libelle(noeud, null)}\"]",
     };
 
     /// <summary>Sorties d'un nœud : libellé de la flèche, nœud visé, et pointillé pour une escalade ou une interruption.</summary>
