@@ -149,7 +149,7 @@ internal static class DiagrammeMermaid
         NoeudAttenteSignal => $"([\"{Libelle(noeud, null)}\"])",
         NoeudAttenteTemps temps => $"{{{{\"{Libelle(noeud, temps.Duree is { } duree ? Duree(duree) : null)}\"}}}}",
         NoeudSousProcessus => $"[[\"{Libelle(noeud, null)}\"]]",
-        NoeudFin fin => $"(((\"{Texte(fin.NomFin)}\")))",
+        NoeudFin fin => $"(((\"{Lignes(fin.NomFin)}\")))",
         _ => $"[\"{Libelle(noeud, null)}\"]",
     };
 
@@ -210,6 +210,16 @@ internal static class DiagrammeMermaid
         => detail is null || string.Equals(detail, noeud.Id, StringComparison.OrdinalIgnoreCase)
             ? Texte(noeud.Id)
             : $"{Texte(noeud.Id)}<br/>{Texte(detail)}";
+
+    /// <summary>Un nom de fin coupé aux espaces en lignes courtes : le cercle, dont le diamètre suit le libellé, reste petit.</summary>
+    private static string Lignes(string texte)
+    {
+        var lignes = new List<string>();
+        foreach (var mot in texte.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            if (lignes.Count > 0 && lignes[^1].Length + 1 + mot.Length <= 12) lignes[^1] += " " + mot;
+            else lignes.Add(mot);
+        return string.Join("<br/>", lignes.Select(Texte));
+    }
 
     internal static string Duree(TimeSpan duree)
         => duree.Ticks % TimeSpan.TicksPerDay == 0 ? $"{duree.Days} j"

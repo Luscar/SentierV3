@@ -795,7 +795,7 @@ Les diagrammes se lisent de gauche à droite. Passez `OrientationDiagramme.Verti
 | Attente de signal | Stade | — |
 | Attente de temps | Hexagone | La durée, si elle est fixe |
 | Sous-processus | Rectangle à doubles bords | — |
-| Fin | Double cercle | Le nom de la fin, s'il diffère de l'identifiant |
+| Fin | Double cercle | Le nom de la fin, s'il diffère de l'identifiant, coupé aux espaces en lignes courtes |
 
 Un disque plein, sans texte, marque le début : sa flèche mène au premier nœud. Un sous-processus déplié n'en a pas, ses flèches d'entrée suffisent.
 

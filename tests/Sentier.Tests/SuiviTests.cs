@@ -103,6 +103,13 @@ public class SuiviTests
     }
 
     [Fact]
+    public void Diagramme_nom_de_fin_coupe_en_lignes_courtes()
+    {
+        var visualisation = new VisualisationSentier(new RegistreDefinitions([new FinLongue()]), new OptionsSentier());
+        Assert.Contains("n1(((\"Document<br/>d'affaires<br/>analysé\")))", visualisation.DiagrammeDefinition("FinLongue"));
+    }
+
+    [Fact]
     public void Diagramme_aux_sous_processus_deplies()
     {
         var visualisation = new VisualisationSentier(
@@ -372,6 +379,15 @@ public class SuiviTests
     }
 
     /// <summary>La tâche « verification » est remplacée par une attente de signal : la correspondance ne peut pas s'appliquer.</summary>
+    private sealed class FinLongue : IDefinitionProcessus
+    {
+        public string Cle => "FinLongue";
+
+        public void Definir(IProcessusBuilder p) => p
+            .Systeme<ValiderDeclaration>("ValiderDeclaration")
+            .Fin("fin", "Document d'affaires analysé");
+    }
+
     private sealed class DetailRedondant : IDefinitionProcessus
     {
         public string Cle => "Redondant";
