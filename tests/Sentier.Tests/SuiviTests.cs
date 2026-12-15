@@ -88,6 +88,19 @@ public class SuiviTests
     }
 
     [Fact]
+    public void Diagramme_sans_detail_redondant()
+    {
+        // Un détail identique à l'identifiant du nœud n'est pas répété sur une seconde ligne.
+        var visualisation = new VisualisationSentier(
+            new RegistreDefinitions([new DetailRedondant(), .. SOUS_PROCESSUS]), new OptionsSentier());
+        var diagramme = visualisation.DiagrammeDefinition("Redondant");
+        Assert.Contains("n0[\"ValiderDeclaration\"]", diagramme);
+        Assert.Contains("n1[[\"Compta\"]]", diagramme);
+        Assert.Contains("n2(((\"fin\")))", diagramme);
+        Assert.DoesNotContain("<br/>", diagramme);
+    }
+
+    [Fact]
     public async Task Diagramme_d_une_instance()
     {
         using var banc = new Banc();
@@ -284,6 +297,16 @@ public class SuiviTests
     }
 
     /// <summary>La tâche « verification » est remplacée par une attente de signal : la correspondance ne peut pas s'appliquer.</summary>
+    private sealed class DetailRedondant : IDefinitionProcessus
+    {
+        public string Cle => "Redondant";
+
+        public void Definir(IProcessusBuilder p) => p
+            .Systeme<ValiderDeclaration>("ValiderDeclaration")
+            .SousProcessus("Compta", Comptabilisation.CLE_DEFINITION)
+            .Fin("fin");
+    }
+
     private sealed class AutreNature : IDefinitionProcessus
     {
         public string Cle => "DeclOrign";

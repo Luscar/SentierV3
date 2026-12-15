@@ -68,7 +68,7 @@ internal static class DiagrammeMermaid
         NoeudAttenteSignal signal => $"([\"{Libelle(noeud, signal.Groupe is null ? "signal" : "signal de groupe")}\"])",
         NoeudAttenteTemps temps => $"{{{{\"{Libelle(noeud, temps.Duree is { } duree ? Duree(duree) : temps.Requete is { } requete ? $"date de {requete.Type.Name}" : $"date {temps.Date}")}\"}}}}",
         NoeudSousProcessus sousProcessus => $"[[\"{Libelle(noeud, sousProcessus.CleDefinition)}\"]]",
-        NoeudFin fin => $"(((\"{Libelle(noeud, fin.NomFin == noeud.Id ? null : fin.NomFin)}\")))",
+        NoeudFin fin => $"(((\"{Libelle(noeud, fin.NomFin)}\")))",
         _ => $"[\"{Texte(noeud.Id)}\"]",
     };
 
@@ -111,8 +111,11 @@ internal static class DiagrammeMermaid
         if (noeud.Interruption is { } interruption) yield return ("interruption", interruption, true);
     }
 
+    /// <summary>L'identifiant du nœud, puis son détail sur une seconde ligne s'il dit autre chose.</summary>
     private static string Libelle(Noeud noeud, string? detail)
-        => detail is null ? Texte(noeud.Id) : $"{Texte(noeud.Id)}<br/>{Texte(detail)}";
+        => detail is null || string.Equals(detail, noeud.Id, StringComparison.OrdinalIgnoreCase)
+            ? Texte(noeud.Id)
+            : $"{Texte(noeud.Id)}<br/>{Texte(detail)}";
 
     internal static string Duree(TimeSpan duree)
         => duree.Ticks % TimeSpan.TicksPerDay == 0 ? $"{duree.Days} j"
