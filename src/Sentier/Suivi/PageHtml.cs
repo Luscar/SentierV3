@@ -398,8 +398,9 @@ internal static class PageHtml
             .Append("<button type=\"button\" data-copier>Copier le Mermaid</button>")
             .Append("</div></div>\n");
         if (legende)
-            corps.Append("<div class=\"legende\"><span><i style=\"background:#fde293;border-color:#e37400\"></i>Nœud courant</span>")
-                .Append("<span><i style=\"background:#e6f4ea;border-color:#34a853\"></i>Nœud déjà traversé</span></div>\n");
+            corps.Append("<div class=\"legende\"><span><i style=\"border:4px solid #e37400\"></i>Nœud courant</span>")
+                .Append("<span><i style=\"border:3px solid #15803d\"></i>Nœud déjà traversé</span>")
+                .Append("<span>Remplissage : couleur du type de nœud</span></div>\n");
         corps.Append("<div class=\"zone-diagramme\"><pre class=\"mermaid\"")
             .Append(deplie is null ? "" : $" data-deplie=\"{E(deplie)}\"")
             .Append(liens is null || liens.Count == 0 ? "" : $" data-liens=\"{E(JsonSerializer.Serialize(liens))}\"")

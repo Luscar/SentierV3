@@ -805,7 +805,7 @@ Avec `deplierSousProcessus: true`, chaque sous-processus devient un cadre qui co
 File.WriteAllText("vue-complete.mmd", visualisation.DiagrammeDefinition("DemandeRemboursement", deplierSousProcessus: true));
 ```
 
-`ISuiviSentier.DiagrammeInstanceAsync` dessine l'arbre d'une clé de corrélation : un bloc pour l'instance de tête, puis un par sous-processus en cours. Le nœud courant de chaque instance est en évidence. Si l'historique est actif, les nœuds déjà traversés sont colorés ; sinon seul le nœud courant l'est. Pour une instance terminée ou annulée, seule la tête est dessinée.
+`ISuiviSentier.DiagrammeInstanceAsync` dessine l'arbre d'une clé de corrélation : un bloc pour l'instance de tête, puis un par sous-processus en cours. Chaque nœud est rempli de la couleur de son type, la même que sa puce dans la table des nœuds. Le nœud courant de chaque instance a une bordure orange épaisse. Si l'historique est actif, les nœuds déjà traversés ont une bordure verte ; sinon seul le nœud courant est en évidence. Pour une instance terminée ou annulée, seule la tête est dessinée.
 
 ### 9.7 Pages HTML
 
