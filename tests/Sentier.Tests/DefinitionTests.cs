@@ -55,6 +55,28 @@ public class DefinitionTests
     }
 
     [Fact]
+    public void Un_noeud_interactif_a_transitions_n_a_pas_de_suivant_implicite()
+    {
+        // Le nœud qui suit dans le texte n'est plus atteint par défaut.
+        var erreurs = Erreurs(p => p
+            .Interactif("t", "T", "ROLE", t => t.Transition("ok", "fin"))
+            .Fin("oublie")
+            .Fin("fin"));
+        Assert.Contains("« oublie » est inatteignable", Assert.Single(erreurs));
+
+        // Dernier nœud du texte : sans suivant à trouver, il n'est pas en faute.
+        DefinitionProcessus.Construire(new Definition(p => p
+            .Interactif("t", "T", "ROLE", t => t.Transition("ok", "fin").Transition("revoir", "u"))
+            .Fin("fin")
+            .Interactif("u", "U", "ROLE", t => t.Transition("ok", "fin"))));
+
+        erreurs = Erreurs(p => p
+            .Interactif("t", "T", "ROLE", t => t.Transition("ok", "fin")).Aller("fin")
+            .Fin("fin"));
+        Assert.Contains("Aller(« fin ») doit suivre un nœud qui a une suite", Assert.Single(erreurs));
+    }
+
+    [Fact]
     public void Sortie_d_interruption_declaree_deux_fois_ou_vers_un_noeud_inexistant()
     {
         var erreurs = Erreurs(p => p

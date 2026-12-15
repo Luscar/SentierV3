@@ -82,7 +82,7 @@ internal sealed class ProcessusBuilder(string cle) : IProcessusBuilder
     {
         var precedent = noeuds.LastOrDefault();
         if (precedent is null || !precedent.ExigeSuivant)
-            erreurs.Add($"Aller(« {noeud} ») doit suivre un nœud qui a une suite (ni décision, ni fin).");
+            erreurs.Add($"Aller(« {noeud} ») doit suivre un nœud qui a une suite (ni décision, ni fin, ni nœud interactif à transitions).");
         else
         {
             precedent.Suivant = noeud;

@@ -8,7 +8,10 @@ public interface IInteractifBuilder
     /// <summary>Commande exécutée dans la transaction qui complète la tâche.</summary>
     IInteractifBuilder Apres<TCommande>(Action<IParametresBuilder>? parametres = null) where TCommande : ICommande;
 
-    /// <summary>Transition nommée, choisie par l'appelant à la complétion.</summary>
+    /// <summary>
+    /// Transition nommée, choisie par l'appelant à la complétion. Dès qu'une transition est déclarée, la complétion
+    /// doit en nommer une : le nœud n'a plus de suivant implicite.
+    /// </summary>
     IInteractifBuilder Transition(string transition, string noeud);
 
     /// <summary>Escalade : si la tâche n'est pas complétée après ce délai, elle est annulée et l'instance va à <paramref name="noeud"/>.</summary>

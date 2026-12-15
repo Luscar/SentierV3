@@ -22,6 +22,7 @@ public sealed class DeclarationOriginale : IDefinitionProcessus
         .Interactif("verification", "VERIF", "VERIFICATEUR", t => t
             .Avant<PreparerVerification>()
             .Apres<ConsignerVerification>()
+            .Transition("acceptee", "comptabilisation")
             .Transition("refusee", "valider")
             .Transition("doublon", "fin-doublon"))
         .SousProcessus("comptabilisation", Comptabilisation.CLE_DEFINITION)

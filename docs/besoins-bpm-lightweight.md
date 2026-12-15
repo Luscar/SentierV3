@@ -62,6 +62,7 @@ public class DeclarationOriginale : IDefinitionProcessus
         .Interactif("verification", "VERIF", "VERIFICATEUR", t => t
             .Avant<PreparerVerification>()
             .Apres<ConsignerVerification>()
+            .Transition("acceptee", "comptabilisation")
             .Transition("refusee", "valider")           // retour en arrière
             .Transition("doublon", "fin-doublon"))
         .SousProcessus("comptabilisation", TypeProcessus.COMPTABILISATION)

@@ -184,7 +184,7 @@ internal static class DiagrammeMermaid
                 break;
 
             case NoeudInteractif interactif:
-                yield return (null, interactif.Suivant!, false);
+                if (interactif.Suivant is not null) yield return (null, interactif.Suivant, false);
                 foreach (var (nom, cible) in interactif.Transitions) yield return (nom, cible, false);
                 break;
 
