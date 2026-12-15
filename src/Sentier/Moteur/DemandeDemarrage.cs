@@ -2,7 +2,8 @@ namespace Sentier;
 
 public sealed record DemandeDemarrage(string CleDefinition, long IdAffaire, string CleCorrelation, string Acteur)
 {
-    public Donnees? Donnees { get; init; }
+    /// <summary>Variables initiales, par nom ; chaque valeur est versée dans les variables de l'instance.</summary>
+    public IReadOnlyDictionary<string, object?>? Variables { get; init; }
 
     /// <summary>
     /// La tâche créée par cet appel, s'il en crée une, est assignée à l'acteur (<see cref="DemandeTache.AssignerA"/>),

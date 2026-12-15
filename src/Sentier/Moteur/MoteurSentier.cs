@@ -80,7 +80,7 @@ public sealed class MoteurSentier : IMoteurSentier
             throw new CleCorrelationDejaUtiliseeException(demande.CleCorrelation);
 
         var variables = new Variables();
-        variables.Appliquer(demande.Donnees);
+        variables.Appliquer(demande.Variables);
         var instance = new Instance
         {
             IdAffaire = demande.IdAffaire,
@@ -122,7 +122,7 @@ public sealed class MoteurSentier : IMoteurSentier
     }
 
     public async Task<EtatInstance> CompleterTacheAsync(long refTache, string acteur, string? transition = null,
-        Donnees? donnees = null, CancellationToken cancellationToken = default)
+        IReadOnlyDictionary<string, object?>? variables = null, CancellationToken cancellationToken = default)
     {
         var instance = await depot.ChargerParTacheAsync(refTache, cancellationToken) ?? throw new TacheIntrouvableException(refTache);
         var noeud = (NoeudInteractif)NoeudAttendu(instance);
@@ -131,7 +131,7 @@ public sealed class MoteurSentier : IMoteurSentier
             : noeud.Transitions.TryGetValue(transition, out var nommee) ? nommee : throw new TransitionInconnueException(noeud.Id, transition);
 
         var appel = new Appel(acteur, false, options.NombreMaxEtapes, cancellationToken);
-        instance.Variables.Appliquer(donnees);
+        instance.Variables.Appliquer(variables);
         if (noeud.Apres is not null) await ExecuterAsync(appel, instance, noeud.Id, noeud.Apres);
         await QuitterAttenteAsync(appel, instance, noeud, transition);
         await PoursuivreAsync(appel, instance, cible);
@@ -222,7 +222,7 @@ public sealed class MoteurSentier : IMoteurSentier
     }
 
     public async Task<ResultatSollicitation> InterrompreAttenteAsync(string cleCorrelation, string acteur, string? noeud = null,
-        Donnees? donnees = null, bool assignerProchaineTache = false, CancellationToken cancellationToken = default)
+        IReadOnlyDictionary<string, object?>? variables = null, bool assignerProchaineTache = false, CancellationToken cancellationToken = default)
     {
         var instance = (await depot.ChargerEnCoursAsync(cleCorrelation, cancellationToken))
             .FirstOrDefault(i => i.Attente == TypeAttente.SIGNAL || i.Attente == TypeAttente.TEMPS);
@@ -232,7 +232,7 @@ public sealed class MoteurSentier : IMoteurSentier
         if (noeud is not null && noeud != attente.Id) return NON_TRAITEE;
 
         var appel = new Appel(acteur, assignerProchaineTache, options.NombreMaxEtapes, cancellationToken);
-        instance.Variables.Appliquer(donnees);
+        instance.Variables.Appliquer(variables);
         await QuitterAttenteAsync(appel, instance, attente, TRANSITION_INTERRUPTION);
         await PoursuivreAsync(appel, instance, attente.Interruption ?? attente.Suivant!);
         return new ResultatSollicitation(true, await EtatAsync(appel));
@@ -267,7 +267,7 @@ public sealed class MoteurSentier : IMoteurSentier
     }
 
     /// <summary>Opération de support, exposée par <see cref="ISuiviSentier.RepositionnerAsync"/>.</summary>
-    internal async Task<EtatInstance> RepositionnerAsync(string cleCorrelation, string noeud, string acteur, Donnees? donnees,
+    internal async Task<EtatInstance> RepositionnerAsync(string cleCorrelation, string noeud, string acteur, IReadOnlyDictionary<string, object?>? variables,
         CancellationToken ct)
     {
         // L'instance active est celle qui porte le nœud en attente : la feuille de l'arbre.
@@ -280,7 +280,7 @@ public sealed class MoteurSentier : IMoteurSentier
         // Le nœud quitté peut ne plus exister dans la définition : on le consigne tel qu'il est en base.
         await HistoriserAsync(appel, instance, instance.NoeudCourant, "SORTIE", TRANSITION_REPOSITIONNEMENT);
         instance.CesserAttente();
-        instance.Variables.Appliquer(donnees);
+        instance.Variables.Appliquer(variables);
         await PoursuivreAsync(appel, instance, cible.Id);
         return await EtatAsync(appel);
     }

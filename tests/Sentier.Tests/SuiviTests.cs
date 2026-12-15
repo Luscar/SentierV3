@@ -285,7 +285,7 @@ public class SuiviTests
 
         // Vers un nœud systémique : l'exécution reprend de là, jusqu'au prochain point d'attente.
         etat = await suivi.RepositionnerAsync("cle-1", "valider", "support",
-            new Donnees().Avec(DeclarationOriginale.MONTANT, 10m)); // variable corrigée : la décision saute la vérification
+            new Dictionary<string, object?> { [DeclarationOriginale.MONTANT.Nom] = 10m }); // variable corrigée : la décision saute la vérification
         Assert.Equal("comptabiliser", etat.NoeudCourant);
         Assert.Equal("Compta", etat.CleDefinitionActive);
         Assert.Equal("valider:42:support", banc.Journal.Lignes[0]);

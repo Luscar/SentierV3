@@ -61,7 +61,7 @@ public class AssignationTests
 
         var etat = await moteur.DemarrerAsync(new DemandeDemarrage("Regles", 1, "g", "alice")
         {
-            Donnees = new Donnees().Avec(Regles.RESPONSABLE, "zoe"),
+            Variables = new Dictionary<string, object?> { [Regles.RESPONSABLE.Nom] = "zoe" },
         });
         Assert.Equal("par-acteur", etat.NoeudCourant);
         Assert.Equal("alice", banc.Bassin.Creees[^1].AssignerA);

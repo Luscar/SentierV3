@@ -21,9 +21,9 @@ public class BoutEnBoutTests
     public async Task Parcours_de_l_esquisse_a_travers_le_conteneur_un_appel_par_transaction()
     {
         using var app = new Application();
-        var donnees = new Donnees().Avec(DeclarationOriginale.LANGUE, "fr").Avec(DeclarationOriginale.MONTANT, 5000m);
+        var variables = new Dictionary<string, object?> { [DeclarationOriginale.LANGUE.Nom] = "fr", [DeclarationOriginale.MONTANT.Nom] = 5000m };
 
-        var etat = await app.DemarrerAsync("DeclOrign", "decl-1", donnees);
+        var etat = await app.DemarrerAsync("DeclOrign", "decl-1", variables);
         Assert.Equal("verification", etat.NoeudCourant);
         Assert.Equal([("VERIF", "OUVERTE")], await app.TachesAsync("decl-1"));
         Assert.Equal(("EN_COURS", null), await app.LienAsync("decl-1"));
@@ -35,7 +35,7 @@ public class BoutEnBoutTests
         Assert.Equal([("VERIF", "OUVERTE")], await app.TachesAsync("decl-1"));
 
         // Chaque appel validé est relu par le suivant, sur une autre connexion.
-        etat = await app.AppelAsync(s => app.CompleterAsync(s, verif, new Donnees().Avec(DeclarationOriginale.REFERENCE, "R-1"), "acceptee"));
+        etat = await app.AppelAsync(s => app.CompleterAsync(s, verif, new Dictionary<string, object?> { [DeclarationOriginale.REFERENCE.Nom] = "R-1" }, "acceptee"));
         Assert.Equal("comptabiliser", etat.NoeudCourant);
         etat = await app.AppelAsync(s => app.CompleterAsync(s, etat.RefTache!.Value));
         Assert.Equal("attente-paiement", etat.NoeudCourant);
@@ -65,7 +65,7 @@ public class BoutEnBoutTests
 
         // Une commande et un sous-processus terminé (écouteur avisé) ont écrit en base avant l'échec.
         var erreur = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => app.DemarrerAsync("Dossier", "d-1", new Donnees().Avec(Dossier.ECHOUER_A, "ouverture")));
+            () => app.DemarrerAsync("Dossier", "d-1", new Dictionary<string, object?> { [Dossier.ECHOUER_A.Nom] = "ouverture" }));
         Assert.Equal("Échec simulé à l'étape « ouverture ».", erreur.Message);
 
         Assert.Null(await app.EtatAsync("d-1"));
@@ -90,7 +90,7 @@ public class BoutEnBoutTests
 
         // Les données de la complétion déclenchent l'échec de la commande suivante.
         await Assert.ThrowsAsync<InvalidOperationException>(() => app.AppelAsync(s =>
-            app.CompleterAsync(s, tache, new Donnees().Avec(Dossier.ECHOUER_A, "instruction"))));
+            app.CompleterAsync(s, tache, new Dictionary<string, object?> { [Dossier.ECHOUER_A.Nom] = "instruction" })));
 
         etat = (await app.EtatAsync("d-1"))!;
         Assert.Equal("instruction", etat.NoeudCourant);
@@ -144,8 +144,8 @@ public class BoutEnBoutTests
         string[] cles = ["d-1", "d-2", "d-3", "d-echec"];
         foreach (var cle in cles)
         {
-            var donnees = cle == "d-echec" ? new Donnees().Avec(Dossier.ECHOUER_A, "delai") : null;
-            var tache = (await app.DemarrerAsync("Dossier", cle, donnees)).RefTache!.Value;
+            var variables = cle == "d-echec" ? new Dictionary<string, object?> { [Dossier.ECHOUER_A.Nom] = "delai" } : null;
+            var tache = (await app.DemarrerAsync("Dossier", cle, variables)).RefTache!.Value;
             await app.AppelAsync(s => app.CompleterAsync(s, tache));
         }
         app.Horloge.Maintenant = app.Horloge.Maintenant.AddDays(2);
@@ -240,22 +240,22 @@ public class BoutEnBoutTests
         public Task AppelAsync(Func<ILifetimeScope, Task> travail, bool valider = true)
             => AppelAsync(async s => { await travail(s); return 0; }, valider);
 
-        public Task<EtatInstance> DemarrerAsync(string cleDefinition, string cle, Donnees? donnees = null)
-            => AppelAsync(s => DemarrerDansAsync(s, cleDefinition, cle, donnees));
+        public Task<EtatInstance> DemarrerAsync(string cleDefinition, string cle, IReadOnlyDictionary<string, object?>? variables = null)
+            => AppelAsync(s => DemarrerDansAsync(s, cleDefinition, cle, variables));
 
         /// <summary>Comme la façade d'affaires : la ligne de lien est écrite dans la transaction du démarrage (COR-6).</summary>
-        public async Task<EtatInstance> DemarrerDansAsync(ILifetimeScope s, string cleDefinition, string cle, Donnees? donnees = null)
+        public async Task<EtatInstance> DemarrerDansAsync(ILifetimeScope s, string cleDefinition, string cle, IReadOnlyDictionary<string, object?>? variables = null)
         {
-            var etat = await s.Resolve<IMoteurSentier>().DemarrerAsync(new DemandeDemarrage(cleDefinition, 42, cle, "alice") { Donnees = donnees });
+            var etat = await s.Resolve<IMoteurSentier>().DemarrerAsync(new DemandeDemarrage(cleDefinition, 42, cle, "alice") { Variables = variables });
             await s.Resolve<IDbConnection>().ExecuteAsync("INSERT INTO APP_LIEN (CLE, STATUT) VALUES (:cle, 'EN_COURS')", new { cle });
             return etat;
         }
 
         /// <summary>Comme l'écran de la tâche : le bassin la marque terminée, puis le moteur avance.</summary>
-        public async Task<EtatInstance> CompleterAsync(ILifetimeScope s, long tache, Donnees? donnees = null, string? transition = null)
+        public async Task<EtatInstance> CompleterAsync(ILifetimeScope s, long tache, IReadOnlyDictionary<string, object?>? variables = null, string? transition = null)
         {
             await s.Resolve<IDbConnection>().ExecuteAsync("UPDATE APP_TACHE SET STATUT = 'TERMINEE' WHERE ID = :tache", new { tache });
-            return await s.Resolve<IMoteurSentier>().CompleterTacheAsync(tache, "bob", transition, donnees);
+            return await s.Resolve<IMoteurSentier>().CompleterTacheAsync(tache, "bob", transition, variables);
         }
 
         public Task<EtatInstance?> EtatAsync(string cle) => AppelAsync(s => s.Resolve<IMoteurSentier>().ObtenirEtatAsync(cle));

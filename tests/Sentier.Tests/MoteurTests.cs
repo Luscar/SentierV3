@@ -32,7 +32,7 @@ public class MoteurTests
         Assert.Equal("identifiee", finEnfant.NomFin);
 
         // Complétion : action « après », puis sous-processus qui attend à son tour.
-        etat = await moteur.CompleterTacheAsync(101, "bob", "acceptee", new Donnees().Avec(DeclarationOriginale.REFERENCE, "R-1"));
+        etat = await moteur.CompleterTacheAsync(101, "bob", "acceptee", new Dictionary<string, object?> { [DeclarationOriginale.REFERENCE.Nom] = "R-1" });
         Assert.Equal("comptabiliser", etat.NoeudCourant);
         Assert.Equal("Compta", etat.CleDefinitionActive);
         Assert.Equal("DeclOrign", etat.CleDefinition);
@@ -165,7 +165,7 @@ public class MoteurTests
 
         var date = banc.Horloge.Maintenant.DateTime.AddDays(3);
         var etat = await banc.Moteur.DemarrerAsync(
-            new DemandeDemarrage("Rappel", 1, "r2", "alice") { Donnees = new Donnees().Avec(Rappel.DATE, date) });
+            new DemandeDemarrage("Rappel", 1, "r2", "alice") { Variables = new Dictionary<string, object?> { [Rappel.DATE.Nom] = date } });
         Assert.Equal(date, etat.DateEcheance);
     }
 
@@ -183,7 +183,7 @@ public class MoteurTests
     {
         using var banc = new Banc(new RappelRequete());
         var etat = await banc.Moteur.DemarrerAsync(
-            new DemandeDemarrage("RappelRequete", 1, "rq", "alice") { Donnees = new Donnees().Avec(RappelRequete.DELAI, 7) });
+            new DemandeDemarrage("RappelRequete", 1, "rq", "alice") { Variables = new Dictionary<string, object?> { [RappelRequete.DELAI.Nom] = 7 } });
 
         Assert.Equal(CalculerEcheance.BASE.AddDays(7), etat.DateEcheance);
         Assert.Equal("attendre", etat.NoeudCourant);
@@ -309,7 +309,7 @@ public class MoteurTests
     {
         using var banc = new Banc(new Blocage());
         DemandeDemarrage Demande(string cle, string groupe)
-            => new("Blocage", 1, cle, "alice") { Donnees = new Donnees().Avec(Blocage.GROUPE, groupe) };
+            => new("Blocage", 1, cle, "alice") { Variables = new Dictionary<string, object?> { [Blocage.GROUPE.Nom] = groupe } };
 
         var etat = await banc.Moteur.DemarrerAsync(Demande("a", "EMP-1"));
         Assert.Equal("EMP-1", etat.GroupeSignal);
@@ -424,7 +424,7 @@ public class MoteurTests
 
         // Attente de temps : interrompue avant sa date, avec des données.
         Assert.False((await moteur.DeclencherEcheanceAsync(etat.IdInstance, "sys")).Traitee);
-        resultat = await moteur.InterrompreAttenteAsync("i", "essai", donnees: new Donnees().Avec(Interruptions.MOTIF, "essai système"));
+        resultat = await moteur.InterrompreAttenteAsync("i", "essai", variables: new Dictionary<string, object?> { [Interruptions.MOTIF.Nom] = "essai système" });
         Assert.Equal("confirmation", resultat.Etat!.NoeudCourant);
         Assert.Null(resultat.Etat.DateEcheance);
         Assert.Equal("essai système", resultat.Etat.Variables.Lire(Interruptions.MOTIF));

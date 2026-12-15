@@ -381,7 +381,7 @@ Déclarez chaque variable une seule fois, en constante statique sur la classe de
 
 Les variables entrent dans une instance de trois façons :
 
-- par les `Donnees` d'un démarrage ou d'une complétion de tâche, et par le dictionnaire `variables` d'un signal ;
+- par le dictionnaire `variables` d'un démarrage, d'une complétion de tâche, d'un signal, d'une interruption ou d'un repositionnement : les valeurs sont indexées par nom de variable ;
 - par une commande, avec `contexte.Variables.Ecrire(...)` ;
 - par un sous-processus, à sa fin.
 
@@ -526,9 +526,11 @@ L'application appelle `IMoteurSentier`, toujours dans un `TransactionScope` (sec
 var etat = await moteur.DemarrerAsync(
     new DemandeDemarrage(DemandeRemboursement.CLE_DEFINITION, IdAffaire: 42, CleCorrelation: "REMB-42", Acteur: "alice")
     {
-        Donnees = new Donnees()
-            .Avec(DemandeRemboursement.MONTANT, 750m)
-            .Avec(DemandeRemboursement.LANGUE, "fr"),
+        Variables = new Dictionary<string, object?>
+        {
+            [DemandeRemboursement.MONTANT.Nom] = 750m,
+            [DemandeRemboursement.LANGUE.Nom] = "fr",
+        },
         AssignerPremiereTache = true,
     }, ct);
 ```
@@ -561,12 +563,12 @@ Quand l'utilisateur termine sa tâche dans le bassin, l'application en avise le 
 // nœud sans transition déclarée : suite normale
 await moteur.CompleterTacheAsync(refTache, "bob", cancellationToken: ct);
 
-// transition nommée, avec des données versées dans les variables
+// transition nommée, avec des variables à modifier
 await moteur.CompleterTacheAsync(refTache, "bob", "refusee",
-    new Donnees().Avec(DemandeRemboursement.NOTE_APPROBATEUR, "Pièce manquante"), ct);
+    new Dictionary<string, object?> { [DemandeRemboursement.NOTE_APPROBATEUR.Nom] = "Pièce manquante" }, ct);
 ```
 
-- Les données sont versées dans les variables avant la commande `Apres`.
+- `variables` est un dictionnaire indexé par nom de variable ; chaque valeur, sérialisée selon son type réel, est versée dans les variables avant la commande `Apres`.
 - `TacheIntrouvableException` si aucune instance en cours n'attend cette tâche : compléter deux fois la même tâche ne fait pas avancer deux fois.
 - `TransitionInconnueException` si la transition n'est pas déclarée sur le nœud.
 - `TransitionObligatoireException` si le nœud déclare des transitions et que l'appel n'en nomme aucune.
@@ -632,7 +634,7 @@ if (!resultat.Traitee) { /* l'instance n'était pas arrêtée sur cette attente 
 - L'instance va au nœud déclaré par `SurInterruption` sur le nœud d'attente, sinon au nœud suivant. Pour une attente de temps, c'est le chemin de l'échéance ; pour une attente de signal, celui du signal principal.
 - La sortie est complète : l'échéance d'escalade et l'abonnement au groupe de corrélation sont abandonnés.
 - `noeud` est une garde : l'attente n'est interrompue que si l'instance est arrêtée sur ce nœud. Donnez-le pour ne pas interrompre l'attente suivante par un appel en retard.
-- `donnees` s'utilise comme pour une tâche.
+- `variables` s'utilise comme pour une tâche.
 - `assignerProchaineTache: true` assigne à l'acteur de l'appel la tâche que l'interruption crée, s'il y en a une, quelle que soit la règle du nœud : celui qui interrompt l'attente reçoit la tâche suivante.
 - Si l'instance n'est pas arrêtée sur une attente de signal ou de temps (tâche ouverte, instance terminée, clé inconnue), l'appel est sans effet : `Traitee` vaut `false`. Une tâche se complète (section 6.3) ; pour le reste, il y a le repositionnement (section 9.3).
 - Dans l'historique, la sortie porte la transition `interruption` et l'acteur de l'appel.
@@ -742,7 +744,7 @@ portee.Complete();
 - L'instance visée est l'instance active de l'arbre : la tête, ou le sous-processus en cours. Le nœud est cherché dans la définition de cette instance ; inconnu, l'appel lève `NoeudInconnuException`.
 - Le nœud visé est exécuté comme à une arrivée normale : une commande s'exécute, un nœud interactif crée une nouvelle tâche, une fin termine l'instance (et le parent reprend, pour un sous-processus).
 - La tâche ouverte est annulée dans le bassin, sans sa commande `Apres`. L'échéance et l'abonnement au groupe en cours sont abandonnés.
-- `donnees` corrige des variables avant la reprise, par exemple celle qui a mené l'instance au mauvais endroit.
+- `variables` corrige des variables avant la reprise, par exemple celle qui a mené l'instance au mauvais endroit.
 - L'opération fonctionne pour une instance orpheline (section 9.1) : c'est le moyen de la sortir d'un nœud retiré sans correspondance.
 - `SentierException` si aucune instance n'est en cours pour cette clé (inconnue, terminée ou annulée).
 - Dans l'historique, la sortie du nœud quitté porte la transition `repositionnement` et l'acteur de l'appel.
@@ -875,7 +877,7 @@ var moteur = new MoteurSentier(
 
 var etat = await moteur.DemarrerAsync(new DemandeDemarrage(DemandeRemboursement.CLE_DEFINITION, 42, "REMB-42", "alice")
 {
-    Donnees = new Donnees().Avec(DemandeRemboursement.MONTANT, 750m),
+    Variables = new Dictionary<string, object?> { [DemandeRemboursement.MONTANT.Nom] = 750m },
 });
 
 Assert.Equal("approbation", etat.NoeudCourant);

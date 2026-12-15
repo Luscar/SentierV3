@@ -47,7 +47,7 @@ public sealed class Banc : IDisposable
 
     public DemandeDemarrage Demande(string cle = "cle-1", decimal montant = 5000m) => new("DeclOrign", 42, cle, "alice")
     {
-        Donnees = new Donnees().Avec(DeclarationOriginale.LANGUE, "fr").Avec(DeclarationOriginale.MONTANT, montant),
+        Variables = new Dictionary<string, object?> { [DeclarationOriginale.LANGUE.Nom] = "fr", [DeclarationOriginale.MONTANT.Nom] = montant },
     };
 
     public void Dispose() => Connexion.Dispose();

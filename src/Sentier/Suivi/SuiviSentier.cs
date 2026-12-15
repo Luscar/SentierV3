@@ -46,9 +46,9 @@ public sealed class SuiviSentier : ISuiviSentier
         return new ResultatMigration(migrations, orphelines);
     }
 
-    public Task<EtatInstance> RepositionnerAsync(string cleCorrelation, string noeud, string acteur, Donnees? donnees = null,
+    public Task<EtatInstance> RepositionnerAsync(string cleCorrelation, string noeud, string acteur, IReadOnlyDictionary<string, object?>? variables = null,
         CancellationToken cancellationToken = default)
-        => moteur.RepositionnerAsync(cleCorrelation, noeud, acteur, donnees, cancellationToken);
+        => moteur.RepositionnerAsync(cleCorrelation, noeud, acteur, variables, cancellationToken);
 
     public async Task<IReadOnlyList<InstanceProcessus>> ListerInstancesAsync(string cleCorrelation, CancellationToken cancellationToken = default)
         => (await depot.ChargerArbreAsync(cleCorrelation, cancellationToken))
