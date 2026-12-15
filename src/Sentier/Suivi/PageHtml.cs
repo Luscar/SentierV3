@@ -85,7 +85,11 @@ internal static class PageHtml
         .zone-diagramme:fullscreen { background-color: var(--surface); max-height: none; }
         pre.mermaid { margin: 0; background: transparent; font-family: var(--mono); font-size: .8rem; color: var(--texte-doux); }
         pre.mermaid svg { max-width: none; height: auto; }
-        pre.mermaid svg .state-start { fill: var(--texte-doux) !important; stroke: var(--texte-doux) !important; }
+        pre.mermaid svg .state-start { fill: var(--texte-doux) !important; stroke: var(--texte-doux) !important; r: 10px; }
+        /* Mermaid mesure les libellés dans la page avant de tracer les formes : ces réglages changent donc leur taille, flèches comprises. */
+        svg[id^="diagramme-"] :is(.node.tSysteme, .node.tSous) .nodeLabel { display: inline-block; padding: 9px 0; }
+        svg[id^="diagramme-"] .node.tDecision .nodeLabel { font-size: .82em; }
+        svg[id^="diagramme-"] .node.tFin .nodeLabel { font-size: .72em; line-height: 1.15; }
         pre.mermaid svg .cliquable { cursor: pointer; }
         pre.mermaid svg .cluster-label.cliquable:hover { text-decoration: underline; }
         pre.mermaid svg .cliquable:hover :is(rect, polygon, path, circle) { stroke: var(--accent) !important; stroke-width: 2.5px !important; }
