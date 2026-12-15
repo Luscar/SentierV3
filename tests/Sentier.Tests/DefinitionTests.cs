@@ -73,6 +73,18 @@ public class DefinitionTests
     }
 
     [Fact]
+    public void Libelles_du_diagramme_coupes_en_mots()
+    {
+        var definition = DefinitionProcessus.Construire(new Definition(p => p
+            .AttenteTemps("AttenteDelai", TimeSpan.FromDays(1))
+            .Decision<DoitEtreVerifiee>("EstDocumentAffaireAnnule", d => d.Si(true, "fin").Sinon("fin"))
+            .Fin("fin")));
+        var mermaid = DiagrammeMermaid.Definition(definition, OrientationDiagramme.Horizontale);
+        Assert.Contains("\"Attente delai<br/>1 j\"", mermaid);
+        Assert.Contains("{\"Est document<br/>affaire<br/>annule\"}", mermaid);
+    }
+
+    [Fact]
     public void Echeance_et_groupe_declares_deux_fois_ou_vers_un_noeud_inexistant()
     {
         var erreurs = Erreurs(p => p

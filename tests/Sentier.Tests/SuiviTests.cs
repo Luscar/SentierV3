@@ -96,7 +96,7 @@ public class SuiviTests
         var visualisation = new VisualisationSentier(
             new RegistreDefinitions([new DetailRedondant(), .. SOUS_PROCESSUS]), new OptionsSentier());
         var diagramme = visualisation.DiagrammeDefinition("Redondant");
-        Assert.Contains("n0[\"ValiderDeclaration\"]", diagramme);
+        Assert.Contains("n0[\"Valider declaration\"]", diagramme);
         Assert.Contains("n1[[\"Compta\"]]", diagramme);
         Assert.Contains("n2(((\"fin\")))", diagramme);
         Assert.DoesNotContain("<br/>", diagramme);
@@ -435,6 +435,8 @@ public class SuiviTests
     [InlineData("CalculTVA2", "Calcul TVA 2")]
     [InlineData("requeteSimple", "requete simple")]
     [InlineData("Lire`1", "Lire")]
-    public void Libelle_de_requete_en_mots(string nom, string attendu)
-        => Assert.Equal(attendu, PageHtml.Mots(nom));
+    [InlineData("a-verifier", "a-verifier")]
+    [InlineData("delai-grace", "delai-grace")]
+    public void Identifiant_coupe_en_mots(string nom, string attendu)
+        => Assert.Equal(attendu, DiagrammeMermaid.Mots(nom));
 }

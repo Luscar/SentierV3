@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace Sentier;
 
@@ -71,7 +70,7 @@ internal static class PageHtml
         .t-signal { background: #fce7f3; color: #be185d; }
         .t-temps { background: #cffafe; color: #0e7490; }
         .t-sous { background: #ede9fe; color: #6d28d9; }
-        .t-fin { background: var(--gris-doux); color: var(--gris); }
+        .t-fin { background: var(--rouge-doux); color: var(--rouge); }
         @media (prefers-color-scheme: dark) {
           .t-signal { background: #3b1027; color: #f9a8d4; } .t-temps { background: #0c3340; color: #67e8f9; } .t-sous { background: #2b1d55; color: #c4b5fd; }
         }
@@ -86,7 +85,7 @@ internal static class PageHtml
         .zone-diagramme:fullscreen { background-color: var(--surface); max-height: none; }
         pre.mermaid { margin: 0; background: transparent; font-family: var(--mono); font-size: .8rem; color: var(--texte-doux); }
         pre.mermaid svg { max-width: none; height: auto; }
-        pre.mermaid svg .state-start { fill: var(--texte-doux) !important; stroke: var(--texte-doux) !important; r: 10px; }
+        pre.mermaid svg .state-start { fill: var(--vert) !important; stroke: var(--vert) !important; r: 10px; }
         /* Mermaid mesure les libellés dans la page avant de tracer les formes : ces réglages changent donc leur taille, flèches comprises. */
         svg[id^="diagramme-"] :is(.node.tSysteme, .node.tSous) .nodeLabel { display: inline-block; padding: 9px 0; }
         svg[id^="diagramme-"] .node.tDecision .nodeLabel { font-size: .82em; }
@@ -349,7 +348,7 @@ internal static class PageHtml
     private static (string Type, string Classe, string? Detail) Decrire(Noeud noeud) => noeud switch
     {
         NoeudSysteme n => ("Systémique", "t-systeme", $"Commande {n.Commande.Type.Name}"),
-        NoeudDecision n => ("Décision", "t-decision", n.Requete is { } requete ? $"Requête {Mots(requete.Type.Name)}" : "Sur une variable"),
+        NoeudDecision n => ("Décision", "t-decision", n.Requete is { } requete ? $"Requête {requete.Type.Name}" : "Sur une variable"),
         NoeudInteractif n => ("Interactif", "t-interactif", string.Join(" ; ", new[]
         {
             $"Tâche {n.CodeTache}",
@@ -358,24 +357,11 @@ internal static class PageHtml
         }.OfType<string>())),
         NoeudAttenteSignal n => ("Attente de signal", "t-signal", n.Groupe is null ? null : "Abonnée à un groupe de corrélation"),
         NoeudAttenteTemps n => ("Attente de temps", "t-temps", n.Duree is { } duree ? DiagrammeMermaid.Duree(duree)
-            : n.Requete is { } requete ? $"Date de la requête {Mots(requete.Type.Name)}" : $"Date de la variable {n.Date}"),
+            : n.Requete is { } requete ? $"Date de la requête {requete.Type.Name}" : $"Date de la variable {n.Date}"),
         NoeudSousProcessus n => ("Sous-processus", "t-sous", $"Définition {n.CleDefinition}"),
         NoeudFin n => ("Fin", "t-fin", $"Nom de fin : {n.NomFin}"),
         _ => (noeud.GetType().Name, "", null),
     };
-
-    /// <summary>
-    /// Un nom de type en camel case coupé en mots : ObtenirMontantDossier donne « Obtenir montant dossier ».
-    /// Le premier mot et les sigles (PDF, TVA) gardent leur casse ; l'arité d'un type générique est retirée.
-    /// </summary>
-    internal static string Mots(string nom)
-    {
-        if (nom.IndexOf('`') is >= 0 and var arite) nom = nom[..arite];
-        var mots = Regex.Matches(nom, @"\p{Lu}+(?!\p{Ll})|\p{Lu}?\p{Ll}+|\d+|[^\p{L}\d_]+").Select(m => m.Value).ToList();
-        if (mots.Count == 0) return nom;
-        return string.Join(" ", mots.Select((mot, i) =>
-            i > 0 && mot.Length > 1 && char.IsUpper(mot[0]) && !char.IsUpper(mot[1]) ? char.ToLowerInvariant(mot[0]) + mot[1..] : mot));
-    }
 
     private static void Entete(StringBuilder corps, string surtitre, string titre, IEnumerable<string> puces)
         => corps.Append($"<header class=\"entete\"><div class=\"conteneur\">\n<div class=\"surtitre\">Sentier · {E(surtitre)}</div>\n")
