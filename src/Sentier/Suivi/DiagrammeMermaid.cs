@@ -13,10 +13,18 @@ internal static class DiagrammeMermaid
 
     private static string Entete(OrientationDiagramme orientation) => orientation == OrientationDiagramme.Horizontale ? "LR" : "TD";
 
-    public static string Definition(DefinitionProcessus definition, OrientationDiagramme orientation)
+    /// <param name="deplier">
+    /// Si fourni, chaque sous-processus dont il donne la définition est rendu en cadre contenant ses nœuds : les flèches
+    /// qui l'atteignent vont à son premier nœud et chacune de ses fins mène à la sortie que le moteur prendrait.
+    /// Une définition déjà ouverte plus haut (appel récursif) reste un simple nœud.
+    /// </param>
+    /// <param name="sousProcessus">Si fourni, reçoit l'identifiant Mermaid de chaque nœud ou cadre de sous-processus et la clé appelée.</param>
+    public static string Definition(DefinitionProcessus definition, OrientationDiagramme orientation,
+        Func<string, DefinitionProcessus?>? deplier = null, IDictionary<string, string>? sousProcessus = null)
     {
         var sortie = new StringBuilder($"flowchart {Entete(orientation)}\n");
-        Ecrire(sortie, definition, "n", "    ", null, new HashSet<string>());
+        new Redacteur(sortie, Entete(orientation), deplier, sousProcessus)
+            .Ecrire(definition, "n", "    ", null, new HashSet<string>());
         return sortie.ToString();
     }
 
@@ -26,38 +34,81 @@ internal static class DiagrammeMermaid
         OrientationDiagramme orientation)
     {
         var sortie = new StringBuilder($"flowchart {Entete(orientation)}\n");
+        var redacteur = new Redacteur(sortie, Entete(orientation), null, null);
         for (var i = 0; i < arbre.Count; i++)
         {
             var (titre, definition, courant, visites) = arbre[i];
             sortie.Append($"    subgraph i{i}[\"{Texte(titre)}\"]\n");
             sortie.Append($"        direction {Entete(orientation)}\n");
-            Ecrire(sortie, definition, $"i{i}n", "        ", courant, visites);
+            redacteur.Ecrire(definition, $"i{i}n", "        ", courant, visites);
             sortie.Append("    end\n");
         }
         sortie.Append(STYLES).Append('\n');
         return sortie.ToString();
     }
 
-    private static void Ecrire(StringBuilder sortie, DefinitionProcessus definition, string prefixe, string retrait,
-        string? courant, IReadOnlySet<string> visites)
+    private sealed class Redacteur(StringBuilder sortie, string direction,
+        Func<string, DefinitionProcessus?>? deplier, IDictionary<string, string>? sousProcessus)
     {
-        var noeuds = definition.ListeNoeuds;
-        var ids = new Dictionary<string, string>(StringComparer.Ordinal);
-        for (var i = 0; i < noeuds.Count; i++) ids[noeuds[i].Id] = $"{prefixe}{i}";
+        private static readonly IReadOnlySet<string> AUCUN = new HashSet<string>();
+        private readonly HashSet<string> ouvertes = new(StringComparer.Ordinal);
 
-        foreach (var noeud in noeuds)
+        /// <returns>L'identifiant Mermaid du premier nœud, et celui de chaque fin avec son nom.</returns>
+        public (string Entree, List<(string Id, string NomFin)> Fins) Ecrire(DefinitionProcessus definition, string prefixe,
+            string retrait, string? courant, IReadOnlySet<string> visites)
         {
-            var classe = noeud.Id == courant ? ":::courant" : visites.Contains(noeud.Id) ? ":::visite" : "";
-            sortie.Append($"{retrait}{ids[noeud.Id]}{Forme(noeud)}{classe}\n");
+            ouvertes.Add(definition.Cle);
+            var noeuds = definition.ListeNoeuds;
+            var ids = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (var i = 0; i < noeuds.Count; i++) ids[noeuds[i].Id] = $"{prefixe}{i}";
+            var deplies = new Dictionary<string, (string Entree, List<(string Id, string NomFin)> Fins)>(StringComparer.Ordinal);
+
+            foreach (var noeud in noeuds)
+            {
+                var id = ids[noeud.Id];
+                if (noeud is NoeudSousProcessus appel)
+                {
+                    sousProcessus?.TryAdd(id, appel.CleDefinition);
+                    if (!ouvertes.Contains(appel.CleDefinition) && deplier?.Invoke(appel.CleDefinition) is { } enfant)
+                    {
+                        sortie.Append($"{retrait}subgraph {id}[\"{Texte(noeud.Id)} · {Texte(enfant.Cle)}\"]\n")
+                            .Append($"{retrait}    direction {direction}\n");
+                        deplies[noeud.Id] = Ecrire(enfant, $"{id}s", retrait + "    ", null, AUCUN);
+                        sortie.Append($"{retrait}end\n");
+                        continue;
+                    }
+                }
+                var classe = noeud.Id == courant ? ":::courant" : visites.Contains(noeud.Id) ? ":::visite" : "";
+                sortie.Append($"{retrait}{id}{Forme(noeud)}{classe}\n");
+            }
+
+            string Entree(string noeud) => deplies.TryGetValue(noeud, out var d) ? d.Entree : ids[noeud];
+
+            foreach (var noeud in noeuds)
+            {
+                var source = ids[noeud.Id];
+                var sorties = Sorties(noeud);
+                if (deplies.TryGetValue(noeud.Id, out var deplie))
+                {
+                    // Les fins de l'enfant mènent où le moteur irait ; échéance et interruption partent du cadre.
+                    var appel = (NoeudSousProcessus)noeud;
+                    foreach (var (fin, nomFin) in deplie.Fins)
+                        Fleche(retrait, fin, null, Entree(appel.Sorties.TryGetValue(nomFin, out var cible) ? cible : appel.Suivant!), false);
+                    sorties = sorties.Where(s => s.Pointille);
+                }
+                foreach (var (libelle, cible, pointille) in sorties) Fleche(retrait, source, libelle, Entree(cible), pointille);
+            }
+
+            ouvertes.Remove(definition.Cle);
+            return (Entree(definition.Debut), noeuds.OfType<NoeudFin>().Select(f => (ids[f.Id], f.NomFin)).ToList());
         }
 
-        foreach (var noeud in noeuds)
-            foreach (var (libelle, cible, pointille) in Sorties(noeud))
-            {
-                var fleche = pointille ? "-.->" : "-->";
-                var etiquette = libelle is null ? "" : $"|\"{Texte(libelle)}\"|";
-                sortie.Append($"{retrait}{ids[noeud.Id]} {fleche}{etiquette} {ids[cible]}\n");
-            }
+        private void Fleche(string retrait, string source, string? libelle, string cible, bool pointille)
+        {
+            var fleche = pointille ? "-.->" : "-->";
+            var etiquette = libelle is null ? "" : $"|\"{Texte(libelle)}\"|";
+            sortie.Append($"{retrait}{source} {fleche}{etiquette} {cible}\n");
+        }
     }
 
     /// <summary>

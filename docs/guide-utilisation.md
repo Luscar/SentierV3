@@ -152,6 +152,7 @@ Options disponibles :
 | `Prefixe`, `Suffixe` | vides | Noms des tables et des séquences. |
 | `HistoriqueActif` | `false` | Consigne chaque entrée et sortie de nœud, et chaque annulation, dans la table `HIST_INSTC_PROCS`. |
 | `UrlMermaid` | jsDelivr | Adresse du module Mermaid chargé par les pages HTML du suivi (section 9.7). |
+| `ModeleLienDefinition` | `{0}.html` | Adresse de la page d'une définition depuis une autre page ; `{0}` est la clé. Vide : pas de lien entre les pages (section 9.7). |
 | `NombreMaxEtapes` | `1000` | Nombre maximal de nœuds exécutés par appel, contre les boucles sans fin. |
 
 **Sans Autofac**, vous construisez le moteur vous-même et fournissez un `IResolveurSentier` qui crée les handlers :
@@ -784,19 +785,25 @@ diagramme = visualisation.DiagrammeInstance(instances, historique);
 
 Les diagrammes se lisent de gauche à droite. Passez `OrientationDiagramme.Verticale` pour les obtenir de haut en bas.
 
-`IVisualisationSentier.DiagrammeDefinition` retourne un `flowchart` Mermaid de la définition :
+`IVisualisationSentier.DiagrammeDefinition` retourne un `flowchart` Mermaid de la définition. Chaque nœud est libellé par son identifiant, dans une forme qui donne son type. La commande, la requête, le code de tâche et la définition appelée n'y figurent pas : ils sont dans la table des nœuds de la page HTML (section 9.7).
 
-| Nœud | Forme | Détail affiché |
+| Nœud | Forme | Ajouté sous l'identifiant |
 |---|---|---|
-| Systémique | Rectangle | La commande |
-| Décision | Losange | La requête |
-| Interactif | Parallélogramme | Le code de tâche |
-| Attente de signal | Stade | « signal » ou « signal de groupe » |
-| Attente de temps | Hexagone | La durée, la variable de date ou la requête |
-| Sous-processus | Rectangle à doubles bords | La définition appelée |
+| Systémique | Rectangle | — |
+| Décision | Losange | — |
+| Interactif | Parallélogramme | — |
+| Attente de signal | Stade | — |
+| Attente de temps | Hexagone | La durée, si elle est fixe |
+| Sous-processus | Rectangle à doubles bords | — |
 | Fin | Double cercle | Le nom de la fin, s'il diffère de l'identifiant |
 
 Les flèches portent la valeur d'une branche, le signal ou la transition ; une escalade ou une sortie d'interruption est en pointillé.
+
+Avec `deplierSousProcessus: true`, chaque sous-processus devient un cadre qui contient les nœuds de la définition appelée, à toute profondeur. Les flèches qui menaient au sous-processus entrent par son premier nœud, et chacune de ses fins mène où le moteur irait : la sortie déclarée pour ce nom de fin (`Sur`), sinon le nœud suivant. Une définition qui s'appelle elle-même, directement ou non, reste un simple nœud au deuxième passage.
+
+```csharp
+File.WriteAllText("vue-complete.mmd", visualisation.DiagrammeDefinition("DemandeRemboursement", deplierSousProcessus: true));
+```
 
 `ISuiviSentier.DiagrammeInstanceAsync` dessine l'arbre d'une clé de corrélation : un bloc pour l'instance de tête, puis un par sous-processus en cours. Le nœud courant de chaque instance est en évidence. Si l'historique est actif, les nœuds déjà traversés sont colorés ; sinon seul le nœud courant l'est. Pour une instance terminée ou annulée, seule la tête est dessinée.
 
@@ -807,16 +814,20 @@ Deux outils retournent une page HTML complète, à écrire dans un fichier ou à
 ```csharp
 File.WriteAllText("DemandeRemboursement.html", visualisation.PageDefinition("DemandeRemboursement"));   // IVisualisationSentier
 
+foreach (var (cle, page) in visualisation.PagesDefinitions())   // toutes les définitions, reliées entre elles
+    File.WriteAllText(Path.Combine("Diagrammes", $"{cle}.html"), page);
+
 string? page = await suivi.PageInstanceAsync("REMB-42", ct);   // null si la clé est inconnue
 page = visualisation.PageInstance(instances, historique);        // la même, sans base
 ```
 
 | Page | Contenu |
 |---|---|
-| `IVisualisationSentier.PageDefinition` | Le diagramme, la table des nœuds (type, commande ou tâche, sorties) et les correspondances. |
+| `IVisualisationSentier.PageDefinition`, `PagesDefinitions` | Le diagramme, la table des nœuds (type, commande ou tâche, sorties), les correspondances et les définitions qui l'appellent. |
 | `ISuiviSentier.PageInstanceAsync`, `IVisualisationSentier.PageInstance` | L'état de la tête, le diagramme de l'arbre, l'état de chaque instance de l'arbre, les variables et les nœuds de l'instance active (nœud courant en évidence), et l'historique. |
 
 - `DiagrammeInstance` et `PageInstance` acceptent les instances dans n'importe quel ordre, mais la tête doit y être (sinon `ArgumentException`). L'historique est facultatif : sans lui, seul le nœud courant est en évidence et la page n'a pas de chronologie.
+- **Sous-processus.** Sur la page d'une définition, un sous-processus mène à la page de la définition appelée : clic sur son nœud dans le diagramme, ou sur sa clé dans la table des nœuds et dans le résumé (« Sous-processus appelés »). Le résumé indique aussi par quelles définitions elle est appelée (« Appelé par »), pour remonter. Les liens visent `{clé}.html` dans le même dossier : écrivez les pages sous ce nom, avec `PagesDefinitions`, ou changez `OptionsSentier.ModeleLienDefinition` (par exemple `/processus?cle={0}` pour un écran de support) ; vide, aucun lien n'est fait. Le bouton « Déplier les sous-processus » affiche le diagramme avec les sous-processus dépliés, comme `deplierSousProcessus: true` ; le titre de chaque cadre mène aussi à sa page.
 - La page suit le thème clair ou sombre du poste, s'imprime proprement, et offre sur le diagramme le zoom, l'ajustement à la largeur, le plein écran et la copie du code Mermaid. Un grand diagramme est ajusté à la largeur à l'ouverture.
 - La page est autonome, sauf Mermaid : le navigateur le charge à l'adresse `OptionsSentier.UrlMermaid`, par défaut sur jsDelivr. Si les postes n'ont pas accès à Internet, hébergez le module Mermaid (ESM) et mettez son adresse dans l'option.
 - Tout le contenu est échappé, y compris les valeurs des variables.

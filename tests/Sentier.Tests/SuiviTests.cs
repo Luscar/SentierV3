@@ -101,6 +101,73 @@ public class SuiviTests
     }
 
     [Fact]
+    public void Diagramme_aux_sous_processus_deplies()
+    {
+        var visualisation = new VisualisationSentier(
+            new RegistreDefinitions([new DeclarationOriginale(), .. SOUS_PROCESSUS]), new OptionsSentier());
+        Assert.DoesNotContain("subgraph", visualisation.DiagrammeDefinition("DeclOrign"));
+
+        var diagramme = visualisation.DiagrammeDefinition("DeclOrign", deplierSousProcessus: true);
+        Assert.Contains("    subgraph n2[\"identification · Identif\"]\n        direction LR\n        n2s0[\"identifier\"]\n", diagramme);
+        Assert.Contains("    subgraph n5[\"comptabilisation · Compta\"]\n", diagramme);
+        Assert.Contains("        n5s0 --> n5s1\n", diagramme);
+        // Les flèches vers le sous-processus entrent par son premier nœud ; sa fin mène à la suite du parent.
+        Assert.Contains("    n1 --> n2s0\n", diagramme);
+        Assert.Contains("    n2s1 --> n3\n", diagramme);
+        Assert.Contains("    n3 -->|\"sinon\"| n5s0\n", diagramme);
+        Assert.Contains("    n5s1 --> n6\n", diagramme);
+        Assert.DoesNotContain(" n2\n", diagramme);
+    }
+
+    [Fact]
+    public void Diagramme_deplie_sorties_nommees_et_recursion()
+    {
+        var visualisation = new VisualisationSentier(new RegistreDefinitions([new Appelant(), new Appele()]), new OptionsSentier());
+        var diagramme = visualisation.DiagrammeDefinition("Appelant", deplierSousProcessus: true);
+
+        // Chaque fin de l'appelé mène où le moteur irait : sa sortie nommée, sinon la suite.
+        Assert.Contains("subgraph n0[\"appel · Appele\"]", diagramme);
+        Assert.Contains("n0s1 --> n1\n", diagramme);  // fin « ok »
+        Assert.Contains("n0s2 --> n2\n", diagramme);  // fin « refus » → fin-refus
+
+        // L'appelé s'appelle lui-même : l'appel récursif reste un simple nœud.
+        Assert.Contains("        n0s0[[\"encore\"]]\n", diagramme);
+        Assert.Contains("        n0s0 -->|\"refus\"| n0s2\n", diagramme);
+        Assert.DoesNotContain("n0s0s", diagramme);
+    }
+
+    [Fact]
+    public void Pages_de_definition_reliees()
+    {
+        var registre = new RegistreDefinitions([new DeclarationOriginale(), .. SOUS_PROCESSUS]);
+        var pages = new VisualisationSentier(registre, new OptionsSentier()).PagesDefinitions();
+        Assert.Equal(["Compta", "DeclOrign", "Identif"], pages.Keys.Order());
+
+        var page = pages["DeclOrign"];
+        Assert.Contains("data-deplier aria-pressed=\"false\">Déplier les sous-processus</button>", page);
+        Assert.Contains("data-deplie=\"flowchart LR\n", page);
+        Assert.Contains("subgraph n5[&quot;comptabilisation · Compta&quot;]", page);
+        Assert.Contains("data-liens=\"{&quot;n2&quot;:&quot;Identif.html&quot;,&quot;n5&quot;:&quot;Compta.html&quot;}\"", page);
+        Assert.Contains("<td>Définition <a class=\"lien\" href=\"Compta.html\"><code>Compta</code></a></td>", page);
+        Assert.Contains("<dt>Appelé par</dt><dd><span class=\"compte\">Aucun</span></dd>", page);
+
+        page = pages["Compta"];
+        Assert.DoesNotContain("data-deplier aria-pressed", page);
+        Assert.DoesNotContain("data-liens", page);
+        Assert.Contains("<dt>Appelé par</dt><dd><a class=\"lien\" href=\"DeclOrign.html\"><code>DeclOrign</code></a></dd>", page);
+
+        // Sans modèle de lien, les pages restent séparées ; le dépliage reste offert.
+        page = new VisualisationSentier(registre, new OptionsSentier { ModeleLienDefinition = null }).PageDefinition("DeclOrign");
+        Assert.DoesNotContain("data-liens", page);
+        Assert.DoesNotContain("class=\"lien\"", page);
+        Assert.Contains("data-deplier aria-pressed", page);
+        Assert.Contains("<td>Définition Compta</td>", page);
+
+        page = new VisualisationSentier(registre, new OptionsSentier { ModeleLienDefinition = "/processus?cle={0}" }).PageDefinition("DeclOrign");
+        Assert.Contains("href=\"/processus?cle=Compta\"", page);
+    }
+
+    [Fact]
     public async Task Diagramme_d_une_instance()
     {
         using var banc = new Banc();
@@ -305,6 +372,26 @@ public class SuiviTests
             .Systeme<ValiderDeclaration>("ValiderDeclaration")
             .SousProcessus("Compta", Comptabilisation.CLE_DEFINITION)
             .Fin("fin");
+    }
+
+    private sealed class Appelant : IDefinitionProcessus
+    {
+        public string Cle => "Appelant";
+
+        public void Definir(IProcessusBuilder p) => p
+            .SousProcessus("appel", "Appele", s => s.Sur("refus", "fin-refus"))
+            .Fin("fin-ok")
+            .Fin("fin-refus");
+    }
+
+    private sealed class Appele : IDefinitionProcessus
+    {
+        public string Cle => "Appele";
+
+        public void Definir(IProcessusBuilder p) => p
+            .SousProcessus("encore", "Appele", s => s.Sur("refus", "refus"))
+            .Fin("ok")
+            .Fin("refus");
     }
 
     private sealed class AutreNature : IDefinitionProcessus
