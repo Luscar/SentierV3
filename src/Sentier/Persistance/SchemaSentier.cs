@@ -32,6 +32,7 @@ public static class SchemaSentier
                 CLE_GROUP_CORREL_SIGNL  {texte},
                 VAR_JSON                {clob} NOT NULL,
                 NO_VERSI                {entier} NOT NULL,
+                NO_EXECU                {nombre} NOT NULL,
                 LOGON_CREA              {texte},
                 DH_CREA                 {date} NOT NULL,
                 DH_MODIF                {date} NOT NULL,

@@ -438,9 +438,22 @@ public sealed class EnvoyerCourriel(IServiceCourriel courriels) : ICommande
 | `IdInstance` | L'instance qui exécute le nœud (l'enfant, dans un sous-processus). |
 | `IdAffaire`, `CleCorrelation` | Ceux donnés au démarrage. |
 | `CleDefinition`, `Noeud` | La définition et le nœud en cours. |
+| `NoExecution` | Le numéro de l'exécution en cours dans l'instance, à partir de 1. Voir « Idempotence » plus bas. |
 | `Acteur` | L'acteur de l'appel au moteur qui a mené à ce nœud. |
 | `Variables` | Les variables de l'instance, en lecture et en écriture. |
 | `Parametres` | Les paramètres fixés dans la définition pour cet appel. |
+
+### Idempotence
+
+Le couple (`IdInstance`, `NoExecution`) est unique : une commande peut s'en servir comme clé d'idempotence, comme elle le ferait avec l'instance de processus et l'instance de nœud d'un autre moteur.
+
+- Chaque nœud entré prend le numéro suivant, à partir de 1 pour le premier nœud de l'instance. Les nœuds exécutés dans le même appel ont donc chacun leur numéro.
+- Un nœud repris par une boucle, une transition de retour ou un repositionnement prend un numéro neuf : sa commande s'exécute à nouveau, avec une autre clé.
+- La complétion d'une tâche prend aussi un numéro : la commande `Apres` n'a pas le numéro de la commande `Avant` du même nœud.
+- Un sous-processus est une autre instance : il compte à partir de 1 avec son propre `IdInstance`.
+- Le numéro est enregistré avec l'instance, dans la transaction de l'appel. Si l'appel est annulé, le numéro l'est aussi, avec tout ce que les commandes ont écrit : rejoué, l'appel reprend les mêmes numéros.
+
+Comme tout l'appel est validé ou annulé d'un bloc, une commande ne peut pas s'exécuter deux fois pour la même exécution. La clé sert surtout aux commandes qui gardent la même logique pour tous leurs appelants. Les effets hors de la transaction (courriel, appel HTTP, file de messages), eux, ne sont pas annulés : passez-les par une table de sortie écrite dans la transaction.
 
 ### Les paramètres
 
@@ -850,7 +863,7 @@ Un handler se teste sans moteur : construisez le contexte à la main.
 var contexte = new ContexteRequete
 {
     IdInstance = 1, IdAffaire = 42, CleCorrelation = "REMB-42",
-    CleDefinition = DemandeRemboursement.CLE_DEFINITION, Noeud = "a-approuver", Acteur = "test",
+    CleDefinition = DemandeRemboursement.CLE_DEFINITION, Noeud = "a-approuver", NoExecution = 1, Acteur = "test",
     Variables = new Variables().Ecrire(DemandeRemboursement.MONTANT, 750m),
     Parametres = new Parametres().Avec(ExigeApprobation.SEUIL, 500m),
 };

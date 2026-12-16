@@ -20,3 +20,7 @@ HAVING COUNT(*) > 1;
 
 -- Une seule instance de tête par clé de corrélation (échoue s'il reste des doublons).
 CREATE UNIQUE INDEX IX_01_AT_INSTC_PROCS_TAXE ON AT_INSTC_PROCS_TAXE (CASE WHEN NO_SEQ_PARN_INSTC_PROCS IS NULL THEN CLE_CORREL END);
+
+-- Numéro d'exécution, remis aux commandes et aux requêtes (ContexteSentier.NoExecution).
+-- Les instances existantes partent de 0 : leur prochaine exécution prend le numéro 1.
+ALTER TABLE AT_INSTC_PROCS_TAXE ADD (NO_EXECU NUMBER(19) DEFAULT 0 NOT NULL);

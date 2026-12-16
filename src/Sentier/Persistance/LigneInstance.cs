@@ -17,6 +17,7 @@ public sealed class LigneInstance
     public string? GroupeSignal { get; set; }
     public string? Donnees { get; set; }
     public int NoVersion { get; set; }
+    public long NoExecution { get; set; }
     public string? ActeurDemarrage { get; set; }
     public DateTime DateDemarrage { get; set; }
     public DateTime? DateFin { get; set; }

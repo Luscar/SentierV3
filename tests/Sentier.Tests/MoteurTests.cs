@@ -251,8 +251,8 @@ public class MoteurTests
         // Un autre appel a démarré une instance avec la même clé entre la vérification et l'insertion.
         var bd = new AccesBDEntrelace(banc.Bd, "INSERT INTO AT_INSTC_PROCS_TAXE", """
             INSERT INTO AT_INSTC_PROCS_TAXE (NO_SEQ_INSTC_PROCS, ID_AFFA, CLE_CORREL, CLE_DEFIN, ID_NOEUD_COUR, TE_SEQ_INSTC_PROCS,
-                                          VAR_JSON, NO_VERSI, DH_CREA, DH_MODIF)
-            VALUES (999, 42, 'cle-1', 'DeclOrign', 'verification', 'EN_COURS', '{}', 1, '2026-01-15', '2026-01-15')
+                                          VAR_JSON, NO_VERSI, NO_EXECU, DH_CREA, DH_MODIF)
+            VALUES (999, 42, 'cle-1', 'DeclOrign', 'verification', 'EN_COURS', '{}', 1, 0, '2026-01-15', '2026-01-15')
             """);
         var moteur = new MoteurSentier(new RegistreDefinitions([new DeclarationOriginale(), new Identification(), new Comptabilisation()]),
             bd, new ResolveurJournal(banc.Journal), banc.Bassin, [], banc.Options, banc.Horloge);

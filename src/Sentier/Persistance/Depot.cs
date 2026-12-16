@@ -9,7 +9,7 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
                CLE_DEFIN AS CleDefinition, NO_SEQ_PARN_INSTC_PROCS AS IdInstanceParent, ID_NOEUD_COUR AS NoeudCourant,
                TE_SEQ_INSTC_PROCS AS Statut, NOM_FIN AS NomFin, TYP_ATTEN AS TypeAttente, REF_TACHE AS RefTache,
                DAT_ECHNC AS DateEcheance, CLE_GROUP_CORREL_SIGNL AS GroupeSignal, VAR_JSON AS Donnees, NO_VERSI AS NoVersion,
-               LOGON_CREA AS ActeurDemarrage, DH_CREA AS DateDemarrage, DH_FIN AS DateFin
+               NO_EXECU AS NoExecution, LOGON_CREA AS ActeurDemarrage, DH_CREA AS DateDemarrage, DH_FIN AS DateFin
           FROM {noms.TableInstance}
         """;
 
@@ -22,12 +22,12 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
         await bd.ExecuteNonQueryAsync($"""
             INSERT INTO {noms.TableInstance}
                 (NO_SEQ_INSTC_PROCS, ID_AFFA, CLE_CORREL, CLE_DEFIN, NO_SEQ_PARN_INSTC_PROCS, ID_NOEUD_COUR, TE_SEQ_INSTC_PROCS,
-                 NOM_FIN, TYP_ATTEN, REF_TACHE, DAT_ECHNC, CLE_GROUP_CORREL_SIGNL, VAR_JSON, NO_VERSI, LOGON_CREA,
-                 DH_CREA, DH_MODIF, DH_FIN)
+                 NOM_FIN, TYP_ATTEN, REF_TACHE, DAT_ECHNC, CLE_GROUP_CORREL_SIGNL, VAR_JSON, NO_VERSI, NO_EXECU,
+                 LOGON_CREA, DH_CREA, DH_MODIF, DH_FIN)
             VALUES
                 (:IdInstance, :IdAffaire, :CleCorrelation, :CleDefinition, :IdInstanceParent, :NoeudCourant, :Statut,
-                 :NomFin, :TypeAttente, :RefTache, :DateEcheance, :GroupeSignal, :Donnees, :NoVersion, :ActeurDemarrage,
-                 :DateDemarrage, :DateModification, :DateFin)
+                 :NomFin, :TypeAttente, :RefTache, :DateEcheance, :GroupeSignal, :Donnees, :NoVersion, :NoExecution,
+                 :ActeurDemarrage, :DateDemarrage, :DateModification, :DateFin)
             """,
             new
             {
@@ -45,6 +45,7 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
                 instance.GroupeSignal,
                 Donnees = instance.Variables.VersJson(),
                 instance.NoVersion,
+                instance.NoExecution,
                 instance.ActeurDemarrage,
                 instance.DateDemarrage,
                 DateModification = instance.DateDemarrage,
@@ -59,7 +60,7 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
             UPDATE {noms.TableInstance}
                SET ID_NOEUD_COUR = :NoeudCourant, TE_SEQ_INSTC_PROCS = :Statut, NOM_FIN = :NomFin, TYP_ATTEN = :TypeAttente,
                    REF_TACHE = :RefTache, DAT_ECHNC = :DateEcheance, CLE_GROUP_CORREL_SIGNL = :GroupeSignal, VAR_JSON = :Donnees,
-                   NO_VERSI = NO_VERSI + 1, DH_MODIF = :DateModification, DH_FIN = :DateFin
+                   NO_VERSI = NO_VERSI + 1, NO_EXECU = :NoExecution, DH_MODIF = :DateModification, DH_FIN = :DateFin
              WHERE NO_SEQ_INSTC_PROCS = :IdInstance AND NO_VERSI = :NoVersion
             """,
             new
@@ -74,6 +75,7 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
                 Donnees = instance.Variables.VersJson(),
                 DateModification = Maintenant,
                 instance.DateFin,
+                instance.NoExecution,
                 IdInstance = instance.Id,
                 instance.NoVersion,
             }, ct);
@@ -224,6 +226,7 @@ internal sealed class Depot(IAccesBDSentier bd, NomsSentier noms, TimeProvider h
         GroupeSignal = ligne.GroupeSignal,
         Variables = Variables.DeJson(ligne.Donnees),
         NoVersion = ligne.NoVersion,
+        NoExecution = ligne.NoExecution,
         ActeurDemarrage = ligne.ActeurDemarrage ?? "",
         DateDemarrage = ligne.DateDemarrage,
         DateFin = ligne.DateFin,

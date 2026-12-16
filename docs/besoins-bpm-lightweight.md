@@ -201,6 +201,7 @@ Table **INSTC_PROCS** — une ligne par instance (processus de tête ou sous-pro
 | CLE_GROUP_CORREL_SIGNL | Texte, nul | Groupe de corrélation auquel l'instance est abonnée pendant son attente de signal (B-N-10) |
 | VAR_JSON | Texte long (CLOB) | Variables de l'instance, en JSON |
 | NO_VERSI | Nombre | Contrôle de concurrence optimiste |
+| NO_EXECU | Nombre | Numéro de la dernière exécution : chaque nœud entré et chaque tâche complétée prennent le suivant |
 | LOGON_CREA | Texte | Acteur qui a démarré l'instance |
 | DH_CREA | Date-heure | |
 | DH_MODIF | Date-heure | |
@@ -246,7 +247,7 @@ Valeurs codées écrites dans les colonnes, encore provisoires :
 | `ID_EVEN` | `ENTREE`, `SORTIE`, `ANNULATION` |
 | `ID_CHEM` | Valeurs réservées par le moteur : `echeance` (escalade, B-N-5) et `repositionnement` (B-DEF-7). Les autres valeurs viennent des définitions : branche d'une décision, signal ou transition nommée. |
 
-Types Oracle générés aujourd'hui : `NUMBER(19)` pour les identifiants et références, `NUMBER(10)` pour `NO_VERSI`, `VARCHAR2(200)` pour les textes, `VARCHAR2(10)` pour `TE_SEQ_INSTC_PROCS`, `TYP_ATTEN` et `ID_EVEN`, `CLOB` pour `VAR_JSON`, `TIMESTAMP` pour les dates.
+Types Oracle générés aujourd'hui : `NUMBER(19)` pour les identifiants, les références et `NO_EXECU`, `NUMBER(10)` pour `NO_VERSI`, `VARCHAR2(200)` pour les textes, `VARCHAR2(10)` pour `TE_SEQ_INSTC_PROCS`, `TYP_ATTEN` et `ID_EVEN`, `CLOB` pour `VAR_JSON`, `TIMESTAMP` pour les dates.
 
 Dans le code, ces noms sont fixés à quatre endroits : `NomsSentier.cs` (tables et séquences), `SchemaSentier.cs` (colonnes, index, contraintes, types), `Depot.cs` (le SQL) et `Codes.cs` (valeurs codées).
 

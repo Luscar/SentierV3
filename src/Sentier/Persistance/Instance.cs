@@ -18,6 +18,8 @@ internal sealed class Instance
     public string? GroupeSignal { get; set; }
     public required Variables Variables { get; init; }
     public int NoVersion { get; set; }
+    /// <summary>Numéro de la dernière exécution : chaque nœud entré et chaque tâche complétée prennent le suivant.</summary>
+    public long NoExecution { get; set; }
     public string ActeurDemarrage { get; init; } = "";
     public DateTime DateDemarrage { get; init; }
     public DateTime? DateFin { get; set; }

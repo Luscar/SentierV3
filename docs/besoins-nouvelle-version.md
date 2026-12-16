@@ -337,6 +337,7 @@ Une ligne par instance (tête ou sous-processus).
 | `CLE_GROUP_CORREL_SIGNL` | Texte, nul | Groupe de corrélation de l'attente en cours |
 | `VAR_JSON` | Texte long | Variables, en JSON |
 | `NO_VERSI` | Entier | Concurrence optimiste |
+| `NO_EXECU` | Entier long | Numéro de la dernière exécution, remis aux handlers (`NoExecution`) |
 | `LOGON_CREA` | Texte | Acteur du démarrage |
 | `DH_CREA`, `DH_MODIF` | Date-heure | |
 | `DH_FIN` | Date-heure, nul | |
