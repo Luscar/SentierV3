@@ -29,6 +29,7 @@ CREATE TABLE AT_INSTC_PROCS_TAXE (
     CLE_GROUP_CORREL_SIGNL  VARCHAR2(200),
     VAR_JSON                CLOB NOT NULL,
     NO_VERSI                NUMBER(10) NOT NULL,
+    NO_EXECU                NUMBER(19) NOT NULL,
     LOGON_CREA              VARCHAR2(200),
     DH_CREA                 TIMESTAMP NOT NULL,
     DH_MODIF                TIMESTAMP NOT NULL,

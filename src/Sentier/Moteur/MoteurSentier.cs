@@ -132,6 +132,7 @@ public sealed class MoteurSentier : IMoteurSentier
 
         var appel = new Appel(acteur, false, options.NombreMaxEtapes, cancellationToken);
         instance.Variables.Appliquer(variables);
+        instance.NoExecution++; // la complétion est une exécution distincte de la création : « après » ne reprend pas le numéro d'« avant »
         if (noeud.Apres is not null) await ExecuterAsync(appel, instance, noeud.Id, noeud.Apres);
         await QuitterAttenteAsync(appel, instance, noeud, transition);
         await PoursuivreAsync(appel, instance, cible);
@@ -293,6 +294,7 @@ public sealed class MoteurSentier : IMoteurSentier
         while (true)
         {
             appel.CompterEtape();
+            instance.NoExecution++;
             var noeud = definition.Noeud(courant);
             instance.NoeudCourant = noeud.Id;
             await HistoriserAsync(appel, instance, noeud.Id, "ENTREE", null);
@@ -483,6 +485,7 @@ public sealed class MoteurSentier : IMoteurSentier
             CleCorrelation = instance.CleCorrelation,
             CleDefinition = instance.CleDefinition,
             Noeud = noeud,
+            NoExecution = instance.NoExecution,
             Acteur = appel.Acteur,
             Variables = instance.Variables,
             Parametres = commande.Resoudre(instance.Variables),
@@ -511,6 +514,7 @@ public sealed class MoteurSentier : IMoteurSentier
             CleCorrelation = instance.CleCorrelation,
             CleDefinition = instance.CleDefinition,
             Noeud = noeud,
+            NoExecution = instance.NoExecution,
             Acteur = appel.Acteur,
             Variables = instance.Variables,
             Parametres = requete.Resoudre(instance.Variables),
